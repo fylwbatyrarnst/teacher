@@ -422,18 +422,23 @@
             </div>
 
             <div class="mt-4 space-y-3 text-xs text-slate-600 leading-relaxed">
-                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-1">
-                    <p class="font-bold text-slate-800">خطوات الربط السريع (مجاناً مدى الحياة):</p>
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-1.5">
+                    <p class="font-bold text-slate-800">خطوات الربط السريع مع Supabase (مجاناً):</p>
                     <ol class="list-decimal list-inside space-y-1 text-[11px]">
-                        <li>افتح <a href="https://console.firebase.google.com" target="_blank" class="text-blue-600 font-bold underline">Firebase Console</a> وأنشئ مشروعاً مجانياً.</li>
-                        <li>أنشئ قاعدة بيانات <strong>Firestore Database</strong> في وضع الاختبار (Test Mode).</li>
-                        <li>من إعدادات المشروع (Project Settings) أضف تطبيق ويب <code>&lt;/&gt;</code> وانسخ كود <code>firebaseConfig</code> والصقه بالأسفل:</li>
+                        <li>أنشئ مشروعاً على <a href="https://supabase.com" target="_blank" class="text-blue-600 font-bold underline">Supabase</a> ثم أنشئ جدولين في <strong>SQL Editor</strong>: <code>teachers</code> و <code>sessions</code>.</li>
+                        <li>فعّل <strong>Realtime</strong> على الجدولين من <strong>Database → Replication</strong>، واجعل سياسات RLS تسمح بالقراءة والكتابة للمشروع.</li>
+                        <li>من <strong>Project Settings → API</strong> انسخ <strong>Project URL</strong> و <strong>anon public key</strong> والصقهما بالأسفل (أو ضعهما في أعلى الكود):</li>
                     </ol>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">الصق كود firebaseConfig هنا (JSON أو كود JS):</label>
-                    <textarea id="firebaseConfigTextarea" rows="5" dir="ltr" placeholder='{"apiKey": "AIzaSy...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:border-blue-600 outline-none"></textarea>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
+                    <input type="text" id="supabaseUrlInput" dir="ltr" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:border-blue-600 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Key</label>
+                    <input type="password" id="supabaseAnonKeyInput" dir="ltr" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:border-blue-600 outline-none">
                     <p id="firebaseConfigError" class="hidden text-xs text-red-600 font-semibold mt-1"></p>
                 </div>
 
@@ -453,20 +458,19 @@
     </div>
 
     <script type="module">
-        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
         // ==========================================
-        // 1. البيانات الأساسية وإعدادات المزامنة السحابية
+        // 1. إعدادات Supabase (يمكن لصق القيم هنا مباشرة أو من نافذة الإعدادات)
         // ==========================================
-        const HARDCODED_FIREBASE_CONFIG = null;
+        const SUPABASE_URL = "";
+        const SUPABASE_ANON_KEY = "";
 
         const STORAGE_KEYS = {
             TEACHERS: 'alfaroul_teachers_v2',
             SESSIONS: 'alfaroul_sessions_v2',
             AUTH_USER: 'alfaroul_active_user_v2',
-            FB_CONFIG: 'alfaroul_firebase_config_v1'
+            SB_CONFIG: 'alfaroul_supabase_config_v1'
         };
 
         const DAYS_ORDER = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
@@ -475,7 +479,7 @@
             {
                 id: 'mina',
                 name: 'مينا ارنست',
-                password: '1111',
+                password: 'MinaArnst2026',
                 theme: {
                     cardBg: 'bg-blue-50/70',
                     cardBorder: 'border-blue-200/80',
@@ -487,7 +491,7 @@
             {
                 id: 'mary',
                 name: 'ماري ارنست',
-                password: '2222',
+                password: 'MaryChemestry2027',
                 theme: {
                     cardBg: 'bg-purple-50/70',
                     cardBorder: 'border-purple-200/80',
@@ -499,7 +503,7 @@
             {
                 id: 'sally',
                 name: 'سالي سامي',
-                password: '3333',
+                password: 'Saly2222',
                 theme: {
                     cardBg: 'bg-emerald-50/70',
                     cardBorder: 'border-emerald-200/80',
@@ -522,18 +526,12 @@
         let currentUserId = null;
         let sessionToDeleteId = null;
 
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let appId = 'alfaroul-center-live';
+        let supabase = null;
         let cloudReady = false;
-        let hasSeededCloudSessions = false;
-        let hasSeededCloudTeachers = false;
-        let unsubscribeSessions = null;
-        let unsubscribeTeachers = null;
+        let realtimeChannel = null;
 
         // ==========================================
-        // 2. التهيئة وتحميل البيانات والمزامنة الفورية
+        // 2. التهيئة وتحميل البيانات والمزامنة الفورية عبر Supabase
         // ==========================================
         document.addEventListener('DOMContentLoaded', async () => {
             initLocalCache();
@@ -552,8 +550,16 @@
                 teachers = storedTeachers ? JSON.parse(storedTeachers) : JSON.parse(JSON.stringify(INITIAL_TEACHERS));
                 sessions = storedSessions ? JSON.parse(storedSessions) : JSON.parse(JSON.stringify(INITIAL_SESSIONS));
 
-                if (!storedTeachers) localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
-                if (!storedSessions) localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
+                // التأكد من وجود المدرسين الثلاثة والبيانات الافتراضية
+                if (!Array.isArray(teachers) || teachers.length === 0) {
+                    teachers = JSON.parse(JSON.stringify(INITIAL_TEACHERS));
+                }
+                if (!Array.isArray(sessions)) {
+                    sessions = JSON.parse(JSON.stringify(INITIAL_SESSIONS));
+                }
+
+                localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
+                localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
 
                 if (storedUser && teachers.some(t => t.id === storedUser)) {
                     currentUserId = storedUser;
@@ -565,171 +571,198 @@
             }
         }
 
-        function resolveFirebaseConfig() {
-            if (HARDCODED_FIREBASE_CONFIG && HARDCODED_FIREBASE_CONFIG.apiKey && HARDCODED_FIREBASE_CONFIG.projectId) {
-                return { config: HARDCODED_FIREBASE_CONFIG, source: 'hardcoded' };
+        function resolveSupabaseConfig() {
+            const constUrl = (SUPABASE_URL || '').trim();
+            const constKey = (SUPABASE_ANON_KEY || '').trim();
+            if (constUrl && constKey) {
+                return { url: constUrl, anonKey: constKey, source: 'constants' };
             }
+
             try {
-                const savedRaw = localStorage.getItem(STORAGE_KEYS.FB_CONFIG);
+                const savedRaw = localStorage.getItem(STORAGE_KEYS.SB_CONFIG);
                 if (savedRaw) {
                     const parsed = JSON.parse(savedRaw);
-                    if (parsed && parsed.apiKey && parsed.projectId) {
-                        return { config: parsed, source: 'localStorage' };
+                    if (parsed && parsed.url && parsed.anonKey) {
+                        return { url: parsed.url.trim(), anonKey: parsed.anonKey.trim(), source: 'localStorage' };
                     }
                 }
             } catch (e) {
-                console.warn('Invalid saved firebase config');
+                console.warn('Invalid saved supabase config');
             }
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                try {
-                    return { config: JSON.parse(__firebase_config), source: 'env' };
-                } catch (e) {
-                    console.warn('Invalid env firebase config');
-                }
-            }
+
             return null;
         }
 
-        async function initCloudSync() {
-            updateSyncStatus('syncing', 'جاري الاتصال بالسحابة...');
-            cloudReady = false;
-            hasSeededCloudSessions = false;
-            hasSeededCloudTeachers = false;
+        function normalizeSessionRow(row) {
+            if (!row) return null;
+            return {
+                id: String(row.id),
+                teacherId: row.teacherId ?? row.teacher_id ?? '',
+                day: row.day ?? '',
+                startTime: row.startTime ?? row.start_time ?? '',
+                endTime: row.endTime ?? row.end_time ?? '',
+                subject: row.subject ?? '',
+                room: row.room ?? ''
+            };
+        }
 
-            if (unsubscribeSessions) { unsubscribeSessions(); unsubscribeSessions = null; }
-            if (unsubscribeTeachers) { unsubscribeTeachers(); unsubscribeTeachers = null; }
+        function toSessionDbRow(sessionObj) {
+            return {
+                id: sessionObj.id,
+                teacher_id: sessionObj.teacherId,
+                day: sessionObj.day,
+                start_time: sessionObj.startTime,
+                end_time: sessionObj.endTime,
+                subject: sessionObj.subject,
+                room: sessionObj.room || ''
+            };
+        }
+
+        function normalizeTeacherRow(row) {
+            const base = INITIAL_TEACHERS.find(t => t.id === row.id) || INITIAL_TEACHERS[0];
+            return {
+                ...base,
+                id: row.id,
+                name: row.name || base.name,
+                password: row.password || base.password,
+                theme: row.theme || base.theme
+            };
+        }
+
+        async function initCloudSync() {
+            updateSyncStatus('syncing', 'جاري الاتصال بـ Supabase...');
+            cloudReady = false;
+
+            if (realtimeChannel && supabase) {
+                try {
+                    await supabase.removeChannel(realtimeChannel);
+                } catch (_) {}
+                realtimeChannel = null;
+            }
 
             try {
-                const resolved = resolveFirebaseConfig();
+                const resolved = resolveSupabaseConfig();
                 if (!resolved) {
-                    updateSyncStatus('local', 'وضع محلي (يحتاج ربط Firebase للمزامنة بين الأجهزة)');
+                    updateSyncStatus('local', 'وضع محلي (أضف بيانات Supabase للمزامنة بين الأجهزة)');
                     return;
                 }
 
-                appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : 'alfaroul-center-live';
+                supabase = createClient(resolved.url, resolved.anonKey, {
+                    realtime: { params: { eventsPerSecond: 10 } }
+                });
 
-                const existingApps = getApps();
-                for (const existingApp of existingApps) {
-                    await deleteApp(existingApp);
+                // 1. جلب البيانات الأولية من الجدولين
+                const [teachersRes, sessionsRes] = await Promise.all([
+                    supabase.from('teachers').select('*'),
+                    supabase.from('sessions').select('*')
+                ]);
+
+                if (teachersRes.error) throw teachersRes.error;
+                if (sessionsRes.error) throw sessionsRes.error;
+
+                if (!teachersRes.data || teachersRes.data.length === 0) {
+                    const { error: seedTeachersErr } = await supabase
+                        .from('teachers')
+                        .upsert(INITIAL_TEACHERS, { onConflict: 'id' });
+                    if (seedTeachersErr) throw seedTeachersErr;
+                    teachers = JSON.parse(JSON.stringify(INITIAL_TEACHERS));
+                } else {
+                    const remoteMap = new Map(teachersRes.data.map(r => [r.id, normalizeTeacherRow(r)]));
+                    teachers = INITIAL_TEACHERS.map(base => remoteMap.get(base.id) || base);
                 }
 
-                const app = initializeApp(resolved.config);
-                db = getFirestore(app);
-                auth = getAuth(app);
-
-                try {
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-                    currentUser = auth.currentUser;
-                } catch (authErr) {
-                    console.warn('Anonymous auth skipped or disabled, using direct Firestore rules:', authErr.message);
-                    currentUser = { uid: 'public-client' };
+                if (!sessionsRes.data || sessionsRes.data.length === 0) {
+                    const seedRows = (sessions.length > 0 ? sessions : INITIAL_SESSIONS).map(toSessionDbRow);
+                    const { error: seedSessionsErr } = await supabase
+                        .from('sessions')
+                        .upsert(seedRows, { onConflict: 'id' });
+                    if (seedSessionsErr) throw seedSessionsErr;
+                    sessions = seedRows.map(normalizeSessionRow);
+                } else {
+                    sessions = sessionsRes.data.map(normalizeSessionRow).filter(Boolean);
                 }
 
-                cloudReady = true;
-                updateSyncStatus('live', 'متصل سحابياً (مزامنة حية)');
-                subscribeToCloudData();
+                localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
+                localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
+
+                if (currentUserId && !teachers.some(t => t.id === currentUserId)) {
+                    currentUserId = null;
+                    sessionStorage.removeItem(STORAGE_KEYS.AUTH_USER);
+                }
+
+                populateSelects();
+                renderAll();
+
+                // 2. الاشتراك في التحديثات اللحظية (postgres_changes)
+                subscribeToSupabaseRealtime();
             } catch (err) {
-                console.error('Cloud sync initialization error:', err);
+                console.error('Supabase sync initialization error:', err);
                 cloudReady = false;
-                updateSyncStatus('local', 'وضع محلي (تعذر الاتصال بالسحابة)');
+                updateSyncStatus('local', 'وضع محلي (تعذر الاتصال بـ Supabase)');
+                showToast('error', 'تنبيه الاتصال بـ Supabase', 'تأكد من صحة الرابط والمفتاح ومن إنشاء جدولَي teachers و sessions وتفعيل Realtime.');
             }
         }
 
-        function getPublicCollectionRef(collectionName) {
-            return collection(db, 'artifacts', appId, 'public', 'data', collectionName);
-        }
+        function subscribeToSupabaseRealtime() {
+            if (!supabase) return;
 
-        function getPublicDocRef(collectionName, docId) {
-            return doc(db, 'artifacts', appId, 'public', 'data', collectionName, docId);
-        }
-
-        function subscribeToCloudData() {
-            if (!cloudReady || !db) return;
-
-            const sessionsCol = getPublicCollectionRef('sessions');
-            unsubscribeSessions = onSnapshot(
-                sessionsCol,
-                async (snapshot) => {
-                    try {
-                        if (snapshot.empty && !hasSeededCloudSessions) {
-                            hasSeededCloudSessions = true;
-                            const seedList = sessions.length > 0 ? sessions : INITIAL_SESSIONS;
-                            for (const item of seedList) {
-                                await setDoc(getPublicDocRef('sessions', item.id), item);
+            realtimeChannel = supabase
+                .channel('alfaroul-schedule-realtime')
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'sessions' },
+                    (payload) => {
+                        try {
+                            const eventType = payload.eventType;
+                            if (eventType === 'INSERT' || eventType === 'UPDATE') {
+                                const normalized = normalizeSessionRow(payload.new);
+                                if (!normalized) return;
+                                const idx = sessions.findIndex(s => s.id === normalized.id);
+                                if (idx !== -1) {
+                                    sessions[idx] = normalized;
+                                } else {
+                                    sessions.push(normalized);
+                                }
+                            } else if (eventType === 'DELETE') {
+                                const deletedId = String(payload.old?.id || '');
+                                if (deletedId) {
+                                    sessions = sessions.filter(s => s.id !== deletedId);
+                                }
                             }
-                            return;
+                            localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
+                            renderTeacherCards();
+                            renderSchedule();
+                        } catch (err) {
+                            console.error('Realtime sessions handler error:', err);
                         }
-
-                        hasSeededCloudSessions = true;
-                        const cloudSessions = [];
-                        snapshot.forEach((docSnap) => {
-                            cloudSessions.push({ id: docSnap.id, ...docSnap.data() });
-                        });
-
-                        sessions = cloudSessions;
-                        localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
-                        renderTeacherCards();
-                        renderSchedule();
-                    } catch (e) {
-                        console.error('Error processing sessions snapshot:', e);
                     }
-                },
-                (err) => {
-                    console.error('Sessions snapshot error:', err);
-                    cloudReady = false;
-                    updateSyncStatus('local', 'وضع محلي (تأكد من تفعيل Firestore Test Mode)');
-                    showToast('error', 'تنبيه المزامنة السحابية', 'تعذرت القراءة من Firestore. تأكد من تفعيل قاعدة البيانات بصلاحيات القراءة والكتابة.');
-                }
-            );
-
-            const teachersCol = getPublicCollectionRef('teachers');
-            unsubscribeTeachers = onSnapshot(
-                teachersCol,
-                async (snapshot) => {
-                    try {
-                        if (snapshot.empty && !hasSeededCloudTeachers) {
-                            hasSeededCloudTeachers = true;
-                            for (const t of INITIAL_TEACHERS) {
-                                await setDoc(getPublicDocRef('teachers', t.id), t);
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'teachers' },
+                    (payload) => {
+                        try {
+                            if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+                                const updatedTeacher = normalizeTeacherRow(payload.new);
+                                teachers = teachers.map(t => t.id === updatedTeacher.id ? updatedTeacher : t);
+                                localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
+                                populateSelects();
+                                renderAll();
                             }
-                            return;
+                        } catch (err) {
+                            console.error('Realtime teachers handler error:', err);
                         }
-
-                        hasSeededCloudTeachers = true;
-                        const cloudMap = new Map();
-                        snapshot.forEach((docSnap) => {
-                            cloudMap.set(docSnap.id, { id: docSnap.id, ...docSnap.data() });
-                        });
-
-                        teachers = INITIAL_TEACHERS.map((baseTeacher) => {
-                            const remote = cloudMap.get(baseTeacher.id);
-                            return remote
-                                ? {
-                                      ...baseTeacher,
-                                      ...remote,
-                                      theme: remote.theme || baseTeacher.theme
-                                  }
-                                : baseTeacher;
-                        });
-
-                        localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
-                        if (currentUserId && !teachers.some((t) => t.id === currentUserId)) {
-                            currentUserId = null;
-                            sessionStorage.removeItem(STORAGE_KEYS.AUTH_USER);
-                        }
-                        renderAll();
-                    } catch (e) {
-                        console.error('Error processing teachers snapshot:', e);
                     }
-                },
-                (err) => {
-                    console.error('Teachers snapshot error:', err);
-                }
-            );
+                )
+                .subscribe((status) => {
+                    if (status === 'SUBSCRIBED') {
+                        cloudReady = true;
+                        updateSyncStatus('live', 'متصل سحابياً عبر Supabase (مزامنة حية)');
+                    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+                        cloudReady = false;
+                        updateSyncStatus('local', 'وضع محلي (تحقق من تفعيل Realtime في Supabase)');
+                    }
+                });
         }
 
         function updateSyncStatus(mode, text) {
@@ -768,99 +801,90 @@
         }
 
         function openFirebaseConfigModal() {
-            const textarea = document.getElementById('firebaseConfigTextarea');
+            const urlInput = document.getElementById('supabaseUrlInput');
+            const keyInput = document.getElementById('supabaseAnonKeyInput');
             const errEl = document.getElementById('firebaseConfigError');
             errEl.classList.add('hidden');
-            const saved = localStorage.getItem(STORAGE_KEYS.FB_CONFIG);
-            textarea.value = saved ? JSON.stringify(JSON.parse(saved), null, 2) : '';
+
+            const resolved = resolveSupabaseConfig();
+            urlInput.value = resolved ? resolved.url : '';
+            keyInput.value = resolved ? resolved.anonKey : '';
             openModal('firebaseConfigModal');
         }
 
-        function parseFirebaseConfigInput(rawText) {
-            const cleaned = rawText.trim();
-            if (!cleaned) throw new Error('يرجى لصق كود إعدادات Firebase أولاً.');
-
-            try {
-                const direct = JSON.parse(cleaned);
-                if (direct.apiKey && direct.projectId) return direct;
-            } catch (_) {}
-
-            const match = cleaned.match(/\{[\s\S]*\}/);
-            if (!match) throw new Error('صيغة الكود غير صحيحة. تأكد من نسخ القوسين { ... } بالكامل.');
-
-            const objStr = match[0];
-            const extractField = (key) => {
-                const regex = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
-                const m = objStr.match(regex);
-                return m ? m[1].trim() : '';
-            };
-
-            const config = {
-                apiKey: extractField('apiKey'),
-                authDomain: extractField('authDomain'),
-                projectId: extractField('projectId'),
-                storageBucket: extractField('storageBucket'),
-                messagingSenderId: extractField('messagingSenderId'),
-                appId: extractField('appId')
-            };
-
-            if (!config.apiKey || !config.projectId) {
-                throw new Error('الكود يفتقد إلى apiKey أو projectId. تأكد من نسخ كود firebaseConfig الصحيح.');
-            }
-            return config;
-        }
-
         async function saveFirebaseConfigFromModal() {
-            const textarea = document.getElementById('firebaseConfigTextarea');
+            const urlInput = document.getElementById('supabaseUrlInput');
+            const keyInput = document.getElementById('supabaseAnonKeyInput');
             const errEl = document.getElementById('firebaseConfigError');
             errEl.classList.add('hidden');
 
-            try {
-                const config = parseFirebaseConfigInput(textarea.value);
-                localStorage.setItem(STORAGE_KEYS.FB_CONFIG, JSON.stringify(config));
-                closeModal('firebaseConfigModal');
-                showToast('info', 'جاري تفعيل المزامنة', 'تم حفظ الإعدادات وجاري الاتصال بقاعدة البيانات...');
-                await initCloudSync();
-            } catch (err) {
-                errEl.textContent = err.message;
+            const url = (urlInput.value || '').trim();
+            const anonKey = (keyInput.value || '').trim();
+
+            if (!url.startsWith('http') || !anonKey) {
+                errEl.textContent = 'يرجى إدخال رابط المشروع الصحيح (Supabase URL) ومفتاح (Anon Key).';
                 errEl.classList.remove('hidden');
+                return;
             }
+
+            localStorage.setItem(STORAGE_KEYS.SB_CONFIG, JSON.stringify({ url, anonKey }));
+            closeModal('firebaseConfigModal');
+            showToast('info', 'جاري تفعيل المزامنة', 'تم حفظ إعدادات Supabase وجاري الاتصال...');
+            await initCloudSync();
         }
 
         async function clearFirebaseConfig() {
-            localStorage.removeItem(STORAGE_KEYS.FB_CONFIG);
-            document.getElementById('firebaseConfigTextarea').value = '';
+            localStorage.removeItem(STORAGE_KEYS.SB_CONFIG);
+            document.getElementById('supabaseUrlInput').value = '';
+            document.getElementById('supabaseAnonKeyInput').value = '';
             closeModal('firebaseConfigModal');
             await initCloudSync();
             showToast('info', 'تم إلغاء الربط السحابي', 'يعمل التطبيق الآن في الوضع المحلي على هذا الجهاز فقط.');
         }
 
-        function saveSessionToCloud(sessionObj) {
+        async function saveSessionToCloud(sessionObj) {
             localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
-            if (cloudReady && db) {
-                setDoc(getPublicDocRef('sessions', sessionObj.id), sessionObj).catch((err) => {
-                    console.error('Failed to sync session to cloud:', err);
-                    showToast('error', 'تنبيه مزامنة', 'تم الحفظ على جهازك لكن تعذر الإرسال للسحابة. تأكد من صلاحيات Firestore.');
-                });
+            if (supabase) {
+                try {
+                    const { error } = await supabase
+                        .from('sessions')
+                        .upsert(toSessionDbRow(sessionObj), { onConflict: 'id' });
+                    if (error) throw error;
+                } catch (err) {
+                    console.error('Failed to upsert session to Supabase:', err);
+                    showToast('error', 'تنبيه مزامنة', 'تم الحفظ محلياً لكن تعذر الإرسال لـ Supabase.');
+                }
             }
         }
 
-        function deleteSessionFromCloud(sessionId) {
+        async function deleteSessionFromCloud(sessionId) {
             localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
-            if (cloudReady && db) {
-                deleteDoc(getPublicDocRef('sessions', sessionId)).catch((err) => {
-                    console.error('Failed to delete session from cloud:', err);
-                    showToast('error', 'تنبيه مزامنة', 'تم الحذف على جهازك لكن تعذر التحديث في السحابة.');
-                });
+            if (supabase) {
+                try {
+                    const { error } = await supabase
+                        .from('sessions')
+                        .delete()
+                        .eq('id', sessionId);
+                    if (error) throw error;
+                } catch (err) {
+                    console.error('Failed to delete session from Supabase:', err);
+                    showToast('error', 'تنبيه مزامنة', 'تم الحذف محلياً لكن تعذر التحديث في Supabase.');
+                }
             }
         }
 
-        function saveTeacherToCloud(teacherObj) {
+        async function saveTeacherToCloud(teacherObj) {
             localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
-            if (cloudReady && db) {
-                setDoc(getPublicDocRef('teachers', teacherObj.id), teacherObj).catch((err) => {
-                    console.error('Failed to sync teacher update to cloud:', err);
-                });
+            if (supabase) {
+                try {
+                    const { error } = await supabase
+                        .from('teachers')
+                        .upsert(teacherObj, { onConflict: 'id' });
+                    if (error) throw error;
+                } catch (err) {
+                    console.error('Failed to upsert teacher to Supabase:', err);
+                    showToast('error', 'تنبيه مزامنة', 'تم حفظ كلمة السر محلياً لكن تعذر تحديثها في Supabase.');
+                }
             }
         }
 
