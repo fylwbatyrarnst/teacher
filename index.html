@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مركز الفارول </title>
+    <title>مركز الفارول التعليمي | إدارة وتنسيق الجداول</title>
     <!-- استيراد خط القاهرة العصري من جوجل -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -71,12 +71,20 @@
                     </div>
                     <div>
                         <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">مركز الفارول التعليمي</h1>
-                        
+                        <p class="text-xs text-slate-400">منظومة تنسيق الحصص ومنع تضارب المواعيد</p>
+                    </div>
                 </div>
 
-                <!-- منطقة حالة تسجيل الدخول -->
-                <div id="authSection" class="flex items-center gap-2 w-full sm:w-auto justify-end">
-                    <!-- يتم تعبئتها ديناميكياً -->
+                <!-- منطقة حالة المزامنة وتسجيل الدخول -->
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                    <button onclick="openFirebaseConfigModal()" id="headerSyncBadge" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer" title="إعدادات المزامنة السحابية بين الأجهزة">
+                        <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span id="headerSyncText">وضع محلي</span>
+                        <i data-lucide="cloud-cog" class="w-3.5 h-3.5 text-slate-400 mr-0.5"></i>
+                    </button>
+                    <div id="authSection" class="flex items-center gap-2">
+                        <!-- يتم تعبئتها ديناميكياً -->
+                    </div>
                 </div>
             </div>
         </div>
@@ -139,7 +147,11 @@
                     <input type="time" id="addEndTime" required class="w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3 py-2.5 text-sm focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 outline-none transition">
                 </div>
 
-
+                <!-- القاعة (اختياري) -->
+                <div class="lg:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">القاعة (اختياري)</label>
+                    <input type="text" id="addRoom" placeholder="مثال: قاعة 1" class="w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3 py-2.5 text-sm focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 outline-none transition">
+                </div>
 
                 <!-- خيار نوع التعارض وزر الإضافة -->
                 <div class="lg:col-span-12 pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-100">
@@ -148,7 +160,7 @@
                         <span>منع أي تداخل زمني في المركز بالكامل (حتى لو اختلفت القاعة)</span>
                     </label>
 
-                    <button type="submit" class="w-full sm:w-auto bg-slate-900 hover:bg-blue-600 text-white font-bold py-2.5 px-6 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 text-sm cursor-pointer">
+                    <button type="submit" id="addSessionSubmitBtn" class="w-full sm:w-auto bg-slate-900 hover:bg-blue-600 text-white font-bold py-2.5 px-6 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 text-sm cursor-pointer">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i>
                         <span>إضافة الحصة للجدول</span>
                     </button>
@@ -391,18 +403,70 @@
         </div>
     </div>
 
+    <!-- 5. نافذة إعدادات المزامنة السحابية (Firebase Config) للعمل أونلاين على Vercel / GitHub -->
+    <div id="firebaseConfigModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 animate-slide-down">
+            <div class="flex justify-between items-center pb-3.5 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-blue-50 text-blue-600 p-2 rounded-xl">
+                        <i data-lucide="cloud" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">إعدادات المزامنة السحابية الحية</h3>
+                        <p class="text-[11px] text-slate-500">لمشاركة الجدول لحظياً بين مينا وماري وسالي على الإنترنت</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('firebaseConfigModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-3 text-xs text-slate-600 leading-relaxed">
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-1">
+                    <p class="font-bold text-slate-800">خطوات الربط السريع (مجاناً مدى الحياة):</p>
+                    <ol class="list-decimal list-inside space-y-1 text-[11px]">
+                        <li>افتح <a href="https://console.firebase.google.com" target="_blank" class="text-blue-600 font-bold underline">Firebase Console</a> وأنشئ مشروعاً مجانياً.</li>
+                        <li>أنشئ قاعدة بيانات <strong>Firestore Database</strong> في وضع الاختبار (Test Mode).</li>
+                        <li>من إعدادات المشروع (Project Settings) أضف تطبيق ويب <code>&lt;/&gt;</code> وانسخ كود <code>firebaseConfig</code> والصقه بالأسفل:</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">الصق كود firebaseConfig هنا (JSON أو كود JS):</label>
+                    <textarea id="firebaseConfigTextarea" rows="5" dir="ltr" placeholder='{"apiKey": "AIzaSy...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:border-blue-600 outline-none"></textarea>
+                    <p id="firebaseConfigError" class="hidden text-xs text-red-600 font-semibold mt-1"></p>
+                </div>
+
+                <div class="pt-2 flex flex-wrap gap-2">
+                    <button type="button" onclick="saveFirebaseConfigFromModal()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition cursor-pointer">
+                        حفظ وتفعيل المزامنة الحية
+                    </button>
+                    <button type="button" onclick="clearFirebaseConfig()" class="px-3.5 py-2.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 font-semibold text-xs transition cursor-pointer">
+                        إلغاء الربط
+                    </button>
+                    <button type="button" onclick="closeModal('firebaseConfigModal')" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition cursor-pointer">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
         // 1. البيانات الأساسية وإعدادات المزامنة السحابية
         // ==========================================
+        const HARDCODED_FIREBASE_CONFIG = null;
+
         const STORAGE_KEYS = {
             TEACHERS: 'alfaroul_teachers_v2',
             SESSIONS: 'alfaroul_sessions_v2',
-            AUTH_USER: 'alfaroul_active_user_v2'
+            AUTH_USER: 'alfaroul_active_user_v2',
+            FB_CONFIG: 'alfaroul_firebase_config_v1'
         };
 
         const DAYS_ORDER = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
@@ -411,7 +475,7 @@
             {
                 id: 'mina',
                 name: 'مينا ارنست',
-                password: 'MinaArnst2026',
+                password: '1111',
                 theme: {
                     cardBg: 'bg-blue-50/70',
                     cardBorder: 'border-blue-200/80',
@@ -423,7 +487,7 @@
             {
                 id: 'mary',
                 name: 'ماري ارنست',
-                password: 'MaryChemestry2027',
+                password: '2222',
                 theme: {
                     cardBg: 'bg-purple-50/70',
                     cardBorder: 'border-purple-200/80',
@@ -435,7 +499,7 @@
             {
                 id: 'sally',
                 name: 'سالي سامي',
-                password: 'Saly2222',
+                password: '3333',
                 theme: {
                     cardBg: 'bg-emerald-50/70',
                     cardBorder: 'border-emerald-200/80',
@@ -461,10 +525,12 @@
         let db = null;
         let auth = null;
         let currentUser = null;
-        let appId = 'default-app-id';
+        let appId = 'alfaroul-center-live';
         let cloudReady = false;
         let hasSeededCloudSessions = false;
         let hasSeededCloudTeachers = false;
+        let unsubscribeSessions = null;
+        let unsubscribeTeachers = null;
 
         // ==========================================
         // 2. التهيئة وتحميل البيانات والمزامنة الفورية
@@ -499,38 +565,77 @@
             }
         }
 
-        async function initCloudSync() {
-            updateSyncStatus('syncing', 'جاري الاتصال بالمزامنة الفورية...');
+        function resolveFirebaseConfig() {
+            if (HARDCODED_FIREBASE_CONFIG && HARDCODED_FIREBASE_CONFIG.apiKey && HARDCODED_FIREBASE_CONFIG.projectId) {
+                return { config: HARDCODED_FIREBASE_CONFIG, source: 'hardcoded' };
+            }
             try {
-                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    updateSyncStatus('local', 'يعمل محلياً (جاهز للرفع والنشر أونلاين)');
+                const savedRaw = localStorage.getItem(STORAGE_KEYS.FB_CONFIG);
+                if (savedRaw) {
+                    const parsed = JSON.parse(savedRaw);
+                    if (parsed && parsed.apiKey && parsed.projectId) {
+                        return { config: parsed, source: 'localStorage' };
+                    }
+                }
+            } catch (e) {
+                console.warn('Invalid saved firebase config');
+            }
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    return { config: JSON.parse(__firebase_config), source: 'env' };
+                } catch (e) {
+                    console.warn('Invalid env firebase config');
+                }
+            }
+            return null;
+        }
+
+        async function initCloudSync() {
+            updateSyncStatus('syncing', 'جاري الاتصال بالسحابة...');
+            cloudReady = false;
+            hasSeededCloudSessions = false;
+            hasSeededCloudTeachers = false;
+
+            if (unsubscribeSessions) { unsubscribeSessions(); unsubscribeSessions = null; }
+            if (unsubscribeTeachers) { unsubscribeTeachers(); unsubscribeTeachers = null; }
+
+            try {
+                const resolved = resolveFirebaseConfig();
+                if (!resolved) {
+                    updateSyncStatus('local', 'وضع محلي (يحتاج ربط Firebase للمزامنة بين الأجهزة)');
                     return;
                 }
 
-                appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'alfaroul-center-app';
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
+                appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : 'alfaroul-center-live';
+
+                const existingApps = getApps();
+                for (const existingApp of existingApps) {
+                    await deleteApp(existingApp);
+                }
+
+                const app = initializeApp(resolved.config);
                 db = getFirestore(app);
+                auth = getAuth(app);
 
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                currentUser = auth.currentUser;
-                if (!currentUser) {
-                    updateSyncStatus('local', 'تعذر التحقق السحابي، يعمل محلياً');
-                    return;
+                try {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    currentUser = auth.currentUser;
+                } catch (authErr) {
+                    console.warn('Anonymous auth skipped or disabled, using direct Firestore rules:', authErr.message);
+                    currentUser = { uid: 'public-client' };
                 }
 
                 cloudReady = true;
-                updateSyncStatus('live', 'متصل ومزامنة فورية مع الجميع');
+                updateSyncStatus('live', 'متصل سحابياً (مزامنة حية)');
                 subscribeToCloudData();
             } catch (err) {
                 console.error('Cloud sync initialization error:', err);
-                updateSyncStatus('local', 'وضع عدم الاتصال (الحفظ المحلي مفعل)');
+                cloudReady = false;
+                updateSyncStatus('local', 'وضع محلي (تعذر الاتصال بالسحابة)');
             }
         }
 
@@ -543,11 +648,10 @@
         }
 
         function subscribeToCloudData() {
-            if (!cloudReady || !currentUser || !db) return;
+            if (!cloudReady || !db) return;
 
-            // مراقبة جدول الحصص لحظياً
             const sessionsCol = getPublicCollectionRef('sessions');
-            onSnapshot(
+            unsubscribeSessions = onSnapshot(
                 sessionsCol,
                 async (snapshot) => {
                     try {
@@ -576,13 +680,14 @@
                 },
                 (err) => {
                     console.error('Sessions snapshot error:', err);
-                    updateSyncStatus('local', 'مشكلة مؤقتة في المزامنة الفورية');
+                    cloudReady = false;
+                    updateSyncStatus('local', 'وضع محلي (تأكد من تفعيل Firestore Test Mode)');
+                    showToast('error', 'تنبيه المزامنة السحابية', 'تعذرت القراءة من Firestore. تأكد من تفعيل قاعدة البيانات بصلاحيات القراءة والكتابة.');
                 }
             );
 
-            // مراقبة بيانات المدرسين وكلمات السر المحدثة لحظياً
             const teachersCol = getPublicCollectionRef('teachers');
-            onSnapshot(
+            unsubscribeTeachers = onSnapshot(
                 teachersCol,
                 async (snapshot) => {
                     try {
@@ -600,7 +705,6 @@
                             cloudMap.set(docSnap.id, { id: docSnap.id, ...docSnap.data() });
                         });
 
-                        // دمج التحديثات مع الحفاظ على الثيم والترتيب الأساسي
                         teachers = INITIAL_TEACHERS.map((baseTeacher) => {
                             const remote = cloudMap.get(baseTeacher.id);
                             return remote
@@ -630,58 +734,133 @@
 
         function updateSyncStatus(mode, text) {
             const indicator = document.getElementById('syncStatusIndicator');
-            if (!indicator) return;
+            const headerDot = document.getElementById('headerSyncDot');
+            const headerText = document.getElementById('headerSyncText');
 
             if (mode === 'live') {
-                indicator.innerHTML = `
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span class="text-emerald-700 font-semibold">${text}</span>
-                `;
+                if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-xs shadow-emerald-400';
+                if (headerText) headerText.textContent = 'متصل سحابياً';
+                if (indicator) {
+                    indicator.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span class="text-emerald-700 font-semibold">${text}</span>
+                    `;
+                }
             } else if (mode === 'syncing') {
-                indicator.innerHTML = `
-                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span>${text}</span>
-                `;
+                if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                if (headerText) headerText.textContent = 'جاري الربط...';
+                if (indicator) {
+                    indicator.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span>${text}</span>
+                    `;
+                }
             } else {
-                indicator.innerHTML = `
-                    <span class="w-2 h-2 rounded-full bg-slate-400"></span>
-                    <span>${text}</span>
-                `;
+                if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                if (headerText) headerText.textContent = 'وضع محلي';
+                if (indicator) {
+                    indicator.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        <span class="text-slate-600 font-medium">${text}</span>
+                    `;
+                }
             }
         }
 
-        async function saveSessionToCloud(sessionObj) {
+        function openFirebaseConfigModal() {
+            const textarea = document.getElementById('firebaseConfigTextarea');
+            const errEl = document.getElementById('firebaseConfigError');
+            errEl.classList.add('hidden');
+            const saved = localStorage.getItem(STORAGE_KEYS.FB_CONFIG);
+            textarea.value = saved ? JSON.stringify(JSON.parse(saved), null, 2) : '';
+            openModal('firebaseConfigModal');
+        }
+
+        function parseFirebaseConfigInput(rawText) {
+            const cleaned = rawText.trim();
+            if (!cleaned) throw new Error('يرجى لصق كود إعدادات Firebase أولاً.');
+
+            try {
+                const direct = JSON.parse(cleaned);
+                if (direct.apiKey && direct.projectId) return direct;
+            } catch (_) {}
+
+            const match = cleaned.match(/\{[\s\S]*\}/);
+            if (!match) throw new Error('صيغة الكود غير صحيحة. تأكد من نسخ القوسين { ... } بالكامل.');
+
+            const objStr = match[0];
+            const extractField = (key) => {
+                const regex = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
+                const m = objStr.match(regex);
+                return m ? m[1].trim() : '';
+            };
+
+            const config = {
+                apiKey: extractField('apiKey'),
+                authDomain: extractField('authDomain'),
+                projectId: extractField('projectId'),
+                storageBucket: extractField('storageBucket'),
+                messagingSenderId: extractField('messagingSenderId'),
+                appId: extractField('appId')
+            };
+
+            if (!config.apiKey || !config.projectId) {
+                throw new Error('الكود يفتقد إلى apiKey أو projectId. تأكد من نسخ كود firebaseConfig الصحيح.');
+            }
+            return config;
+        }
+
+        async function saveFirebaseConfigFromModal() {
+            const textarea = document.getElementById('firebaseConfigTextarea');
+            const errEl = document.getElementById('firebaseConfigError');
+            errEl.classList.add('hidden');
+
+            try {
+                const config = parseFirebaseConfigInput(textarea.value);
+                localStorage.setItem(STORAGE_KEYS.FB_CONFIG, JSON.stringify(config));
+                closeModal('firebaseConfigModal');
+                showToast('info', 'جاري تفعيل المزامنة', 'تم حفظ الإعدادات وجاري الاتصال بقاعدة البيانات...');
+                await initCloudSync();
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        async function clearFirebaseConfig() {
+            localStorage.removeItem(STORAGE_KEYS.FB_CONFIG);
+            document.getElementById('firebaseConfigTextarea').value = '';
+            closeModal('firebaseConfigModal');
+            await initCloudSync();
+            showToast('info', 'تم إلغاء الربط السحابي', 'يعمل التطبيق الآن في الوضع المحلي على هذا الجهاز فقط.');
+        }
+
+        function saveSessionToCloud(sessionObj) {
             localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
-            if (cloudReady && currentUser && db) {
-                try {
-                    await setDoc(getPublicDocRef('sessions', sessionObj.id), sessionObj);
-                } catch (err) {
+            if (cloudReady && db) {
+                setDoc(getPublicDocRef('sessions', sessionObj.id), sessionObj).catch((err) => {
                     console.error('Failed to sync session to cloud:', err);
-                    showToast('error', 'تنبيه مزامنة', 'تم الحفظ محلياً لكن تعذر الإرسال الفوري للسحابة.');
-                }
+                    showToast('error', 'تنبيه مزامنة', 'تم الحفظ على جهازك لكن تعذر الإرسال للسحابة. تأكد من صلاحيات Firestore.');
+                });
             }
         }
 
-        async function deleteSessionFromCloud(sessionId) {
+        function deleteSessionFromCloud(sessionId) {
             localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
-            if (cloudReady && currentUser && db) {
-                try {
-                    await deleteDoc(getPublicDocRef('sessions', sessionId));
-                } catch (err) {
+            if (cloudReady && db) {
+                deleteDoc(getPublicDocRef('sessions', sessionId)).catch((err) => {
                     console.error('Failed to delete session from cloud:', err);
-                    showToast('error', 'تنبيه مزامنة', 'تم الحذف محلياً لكن تعذر التحديث الفوري للسحابة.');
-                }
+                    showToast('error', 'تنبيه مزامنة', 'تم الحذف على جهازك لكن تعذر التحديث في السحابة.');
+                });
             }
         }
 
-        async function saveTeacherToCloud(teacherObj) {
+        function saveTeacherToCloud(teacherObj) {
             localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
-            if (cloudReady && currentUser && db) {
-                try {
-                    await setDoc(getPublicDocRef('teachers', teacherObj.id), teacherObj);
-                } catch (err) {
+            if (cloudReady && db) {
+                setDoc(getPublicDocRef('teachers', teacherObj.id), teacherObj).catch((err) => {
                     console.error('Failed to sync teacher update to cloud:', err);
-                }
+                });
             }
         }
 
@@ -689,28 +868,15 @@
             localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
         }
 
-        function persistTeachers() {
-            localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
-        }
-
         function getCurrentTeacher() {
             return teachers.find(t => t.id === currentUserId) || null;
         }
 
         function setupEventListeners() {
-            // نموذج تسجيل الدخول
             document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
-
-            // نموذج إضافة حصة
             document.getElementById('addSessionForm').addEventListener('submit', handleAddSessionSubmit);
-
-            // نموذج تعديل حصة
             document.getElementById('editSessionForm').addEventListener('submit', handleEditSessionSubmit);
-
-            // نموذج تغيير كلمة السر
             document.getElementById('changePasswordForm').addEventListener('submit', handleChangePasswordSubmit);
-
-            // زر تأكيد الحذف
             document.getElementById('confirmDeleteYesBtn').addEventListener('click', executeDeleteSession);
         }
 
@@ -781,7 +947,7 @@
             openModal('changePasswordModal');
         }
 
-        async function handleChangePasswordSubmit(e) {
+        function handleChangePasswordSubmit(e) {
             e.preventDefault();
             const teacher = getCurrentTeacher();
             if (!teacher) return;
@@ -803,7 +969,7 @@
             }
 
             teacher.password = newPass;
-            await saveTeacherToCloud(teacher);
+            saveTeacherToCloud(teacher);
             closeModal('changePasswordModal');
             showToast('success', 'تم تحديث كلمة السر', 'تم حفظ كلمة السر الجديدة بنجاح.');
         }
@@ -823,7 +989,6 @@
                 const exStart = timeToMinutes(existing.startTime);
                 const exEnd = timeToMinutes(existing.endTime);
 
-                // تحقق من التقاطع الزمني
                 const overlaps = (newStart < exEnd) && (newEnd > exStart);
                 if (!overlaps) continue;
 
@@ -850,57 +1015,69 @@
         // ==========================================
         // 6. إضافة وتعديل وحذف الحصص (CRUD)
         // ==========================================
-        async function handleAddSessionSubmit(e) {
+        function handleAddSessionSubmit(e) {
             e.preventDefault();
-            const teacher = getCurrentTeacher();
-            if (!teacher) {
-                showToast('error', 'تنبيه', 'يرجى تسجيل الدخول أولاً.');
-                return;
+            try {
+                const teacher = getCurrentTeacher();
+                if (!teacher) {
+                    showToast('error', 'تنبيه', 'يرجى تسجيل الدخول أولاً.');
+                    return;
+                }
+
+                const subjectInput = document.getElementById('addSubject');
+                const dayInput = document.getElementById('addDay');
+                const startInput = document.getElementById('addStartTime');
+                const endInput = document.getElementById('addEndTime');
+                const roomInput = document.getElementById('addRoom');
+
+                const subject = subjectInput.value.trim();
+                const day = dayInput.value;
+                const startTime = startInput.value;
+                const endTime = endInput.value;
+                const room = roomInput ? roomInput.value.trim() : '';
+
+                if (!subject || !day || !startTime || !endTime) {
+                    showToast('error', 'بيانات ناقصة', 'يرجى ملء المادة واليوم ووقت البداية والنهاية.');
+                    return;
+                }
+
+                if (timeToMinutes(startTime) >= timeToMinutes(endTime)) {
+                    showToast('error', 'خطأ في التوقيت', 'يجب أن يكون وقت نهاية الحصة بعد وقت البداية.');
+                    return;
+                }
+
+                const newSession = {
+                    id: 'sess_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+                    teacherId: teacher.id,
+                    subject,
+                    day,
+                    startTime,
+                    endTime,
+                    room
+                };
+
+                const conflictMessage = findConflict(newSession);
+                if (conflictMessage) {
+                    showToast('error', 'تضارب في المواعيد!', conflictMessage);
+                    return;
+                }
+
+                sessions.push(newSession);
+                persistSessions();
+
+                subjectInput.value = '';
+                startInput.value = '';
+                endInput.value = '';
+                if (roomInput) roomInput.value = '';
+
+                renderAll();
+                showToast('success', 'تمت إضافة الحصة بنجاح', `${subject} — يوم ${day} (${formatTime12(startTime)})`);
+
+                saveSessionToCloud(newSession);
+            } catch (err) {
+                console.error('Add session error:', err);
+                showToast('error', 'حدث خطأ غير متوقع', 'تعذرت إضافة الحصة، يرجى المحاولة مرة أخرى.');
             }
-
-            const subject = document.getElementById('addSubject').value.trim();
-            const day = document.getElementById('addDay').value;
-            const startTime = document.getElementById('addStartTime').value;
-            const endTime = document.getElementById('addEndTime').value;
-            const room = document.getElementById('addRoom').value.trim();
-
-            if (!subject || !day || !startTime || !endTime) {
-                showToast('error', 'بيانات ناقصة', 'يرجى ملء جميع الحقول الأساسية.');
-                return;
-            }
-
-            if (timeToMinutes(startTime) >= timeToMinutes(endTime)) {
-                showToast('error', 'خطأ في التوقيت', 'يجب أن يكون وقت نهاية الحصة بعد وقت البداية.');
-                return;
-            }
-
-            const newSession = {
-                id: 'sess_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                teacherId: teacher.id,
-                subject,
-                day,
-                startTime,
-                endTime,
-                room
-            };
-
-            const conflictMessage = findConflict(newSession);
-            if (conflictMessage) {
-                showToast('error', 'تضارب في المواعيد!', conflictMessage);
-                return;
-            }
-
-            sessions.push(newSession);
-            await saveSessionToCloud(newSession);
-
-            // تفريغ الحقول النصية مع الإبقاء على اليوم لسهولة الإضافة المتتالية
-            document.getElementById('addSubject').value = '';
-            document.getElementById('addStartTime').value = '';
-            document.getElementById('addEndTime').value = '';
-            document.getElementById('addRoom').value = '';
-
-            renderAll();
-            showToast('success', 'تمت إضافة الحصة بنجاح', `${subject} — يوم ${day} (${formatTime12(startTime)})`);
         }
 
         function openEditSessionModal(sessionId) {
@@ -918,7 +1095,7 @@
             openModal('editSessionModal');
         }
 
-        async function handleEditSessionSubmit(e) {
+        function handleEditSessionSubmit(e) {
             e.preventDefault();
             const teacher = getCurrentTeacher();
             if (!teacher) return;
@@ -954,10 +1131,11 @@
             const index = sessions.findIndex(s => s.id === id);
             if (index !== -1) {
                 sessions[index] = updatedData;
-                await saveSessionToCloud(updatedData);
+                persistSessions();
                 closeModal('editSessionModal');
                 renderAll();
                 showToast('success', 'تم تعديل الموعد', 'تم حفظ التغييرات الجديدة في الجدول بنجاح.');
+                saveSessionToCloud(updatedData);
             }
         }
 
@@ -971,15 +1149,16 @@
             openModal('confirmDeleteModal');
         }
 
-        async function executeDeleteSession() {
+        function executeDeleteSession() {
             if (!sessionToDeleteId) return;
             const targetId = sessionToDeleteId;
             sessions = sessions.filter(s => s.id !== targetId);
             sessionToDeleteId = null;
-            await deleteSessionFromCloud(targetId);
+            persistSessions();
             closeModal('confirmDeleteModal');
             renderAll();
             showToast('info', 'تم حذف الحصة', 'أصبح الموعد متاحاً الآن في الجدول.');
+            deleteSessionFromCloud(targetId);
         }
 
         // ==========================================
@@ -1113,7 +1292,6 @@
                     daySessions = daySessions.filter(s => s.teacherId === filterTeacher);
                 }
 
-                // ترتيب زمني تصاعدي
                 daySessions.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
 
                 const dayCard = document.createElement('div');
@@ -1148,7 +1326,6 @@
                         item.className = `p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3.5 transition ${isOwner ? 'bg-blue-50/20 hover:bg-blue-50/40' : 'hover:bg-slate-50/80'}`;
 
                         item.innerHTML = `
-                            <!-- الوقت -->
                             <div class="flex items-center gap-3 md:w-1/4">
                                 <div class="bg-slate-100/90 border border-slate-200/80 px-3 py-2 rounded-xl text-center min-w-[140px]">
                                     <div class="text-xs sm:text-sm font-extrabold text-slate-900" dir="ltr">
@@ -1160,7 +1337,6 @@
                                 </div>
                             </div>
 
-                            <!-- تفاصيل الحصة -->
                             <div class="flex-1 space-y-1.5">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold border ${teacher.theme.badge}">
@@ -1177,7 +1353,6 @@
                                 <h4 class="text-sm sm:text-base font-bold text-slate-800">${session.subject}</h4>
                             </div>
 
-                            <!-- أزرار التحكم (تعديل وحذف للمدرس صاحب الحصة فقط) -->
                             <div class="flex items-center justify-end gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
                                 ${isOwner ? `
                                     <button onclick="openEditSessionModal('${session.id}')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
@@ -1261,7 +1436,6 @@
             }, type === 'error' ? 7000 : 4500);
         }
 
-        // إتاحة الدوال للاستدعاء المباشر من عناصر HTML
         window.openLoginModal = openLoginModal;
         window.handleLogout = handleLogout;
         window.openChangePasswordModal = openChangePasswordModal;
@@ -1270,6 +1444,9 @@
         window.handleFilterChange = handleFilterChange;
         window.resetFilters = resetFilters;
         window.closeModal = closeModal;
+        window.openFirebaseConfigModal = openFirebaseConfigModal;
+        window.saveFirebaseConfigFromModal = saveFirebaseConfigFromModal;
+        window.clearFirebaseConfig = clearFirebaseConfig;
     </script>
 </body>
 </html>

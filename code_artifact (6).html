@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مركز الفارول التعليمي | إدارة وتنسيق الجداول</title>
+    <!-- استيراد خط القاهرة العصري من جوجل -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- استيراد مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- استيراد أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-12px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-slide-down {
+            animation: slideDown 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
+
+    <!-- الشريط العلوي (Navbar) -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40 border-b border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5">
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
+                <!-- الشعار واسم المركز -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-gradient-to-br from-blue-500 to-indigo-600 p-2.5 rounded-2xl shadow-lg shadow-blue-500/20">
+                        <i data-lucide="calendar-check-2" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">مركز الفارول التعليمي</h1>
+                        <p class="text-xs text-slate-400">منظومة تنسيق الحصص ومنع تضارب المواعيد</p>
+                    </div>
+                </div>
+
+                <!-- منطقة حالة المزامنة وتسجيل الدخول -->
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                    <button onclick="openFirebaseConfigModal()" id="headerSyncBadge" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer" title="إعدادات المزامنة السحابية بين الأجهزة">
+                        <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span id="headerSyncText">وضع محلي</span>
+                        <i data-lucide="cloud-cog" class="w-3.5 h-3.5 text-slate-400 mr-0.5"></i>
+                    </button>
+                    <div id="authSection" class="flex items-center gap-2">
+                        <!-- يتم تعبئتها ديناميكياً -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- إشعارات منبثقة عائمة (Toast Notifications) -->
+    <div id="toastContainer" class="fixed bottom-5 left-5 right-5 sm:right-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- بطاقات المدرسين الثلاثة -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4" id="teachersCards">
+            <!-- يتم توليد البطاقات ديناميكياً -->
+        </section>
+
+        <!-- لوحة إضافة حصة جديدة (تظهر فقط عند تسجيل دخول المدرس) -->
+        <section id="addSessionPanel" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 animate-slide-down">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <span id="addFormBadge" class="w-3.5 h-3.5 rounded-full"></span>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">إضافة حصة جديدة إلى الجدول</h2>
+                </div>
+                <span class="text-xs font-medium px-3 py-1 rounded-full bg-slate-100 text-slate-600 flex items-center gap-1.5 w-fit">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    فحص تلقائي لتضارب المواعيد
+                </span>
+            </div>
+
+            <form id="addSessionForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+                <!-- اسم المادة / المجموعة -->
+                <div class="lg:col-span-4">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">المادة / الصف الدراسي <span class="text-red-500">*</span></label>
+                    <input type="text" id="addSubject" placeholder="مثال: 3 ثانوي - مجموعة أ" required class="w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-sm focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 outline-none transition">
+                </div>
+
+                <!-- اليوم -->
+                <div class="lg:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">اليوم <span class="text-red-500">*</span></label>
+                    <select id="addDay" required class="w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3 py-2.5 text-sm font-medium focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 outline-none transition cursor-pointer">
+                        <option value="السبت">السبت</option>
+                        <option value="الأحد">الأحد</option>
+                        <option value="الإثنين">الإثنين</option>
+                        <option value="الثلاثاء">الثلاثاء</option>
+                        <option value="الأربعاء">الأربعاء</option>
+                        <option value="الخميس">الخميس</option>
+                        <option value="الجمعة">الجمعة</option>
+                    </select>
+                </div>
+
+                <!-- وقت البداية -->
+                <div class="lg:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">من الساعة <span class="text-red-500">*</span></label>
+                    <input type="time" id="addStartTime" required class="w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3 py-2.5 text-sm focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 outline-none transition">
+                </div>
+
+                <!-- وقت النهاية -->
+                <div class="lg:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">إلى الساعة <span class="text-red-500">*</span></label>
+                    <input type="time" id="addEndTime" required class="w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3 py-2.5 text-sm focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 outline-none transition">
+                </div>
+
+                <!-- القاعة (اختياري) -->
+                <div class="lg:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">القاعة (اختياري)</label>
+                    <input type="text" id="addRoom" placeholder="مثال: قاعة 1" class="w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3 py-2.5 text-sm focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 outline-none transition">
+                </div>
+
+                <!-- خيار نوع التعارض وزر الإضافة -->
+                <div class="lg:col-span-12 pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-100">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs text-slate-600">
+                        <input type="checkbox" id="strictConflictMode" checked class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer">
+                        <span>منع أي تداخل زمني في المركز بالكامل (حتى لو اختلفت القاعة)</span>
+                    </label>
+
+                    <button type="submit" id="addSessionSubmitBtn" class="w-full sm:w-auto bg-slate-900 hover:bg-blue-600 text-white font-bold py-2.5 px-6 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 text-sm cursor-pointer">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>إضافة الحصة للجدول</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- قسم عرض الجدول الأسبوعي والتصفية -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <!-- شريط الفلاتر السريع -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="calendar-days" class="w-5 h-5 text-blue-600"></i>
+                        الجدول الأسبوعي الموحد
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">جميع مواعيد المدرسين مرتبة حسب الأيام والتوقيت</p>
+                </div>
+
+                <!-- أزرار وقوائم التصفية -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="resetFilters()" id="showAllBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition cursor-pointer">
+                        عرض الكل
+                    </button>
+
+                    <!-- تصفية حسب المدرس -->
+                    <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+                        <i data-lucide="user" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <select id="filterTeacher" onchange="handleFilterChange()" class="text-xs font-bold text-slate-700 bg-transparent outline-none cursor-pointer">
+                            <option value="all">كل المدرسين</option>
+                        </select>
+                    </div>
+
+                    <!-- تصفية حسب اليوم -->
+                    <div class="flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <select id="filterDay" onchange="handleFilterChange()" class="text-xs font-bold text-slate-700 bg-transparent outline-none cursor-pointer">
+                            <option value="all">كل الأيام</option>
+                            <option value="السبت">السبت</option>
+                            <option value="الأحد">الأحد</option>
+                            <option value="الإثنين">الإثنين</option>
+                            <option value="الثلاثاء">الثلاثاء</option>
+                            <option value="الأربعاء">الأربعاء</option>
+                            <option value="الخميس">الخميس</option>
+                            <option value="الجمعة">الجمعة</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- حاوية عرض الأيام والحصص -->
+            <div id="scheduleContainer" class="p-4 sm:p-5 space-y-5">
+                <!-- يتم توليد الجدول هنا -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- التذييل -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
+            <p>© 2026 مركز الفارول التعليمي — نظام تنسيق الجداول</p>
+            <p id="syncStatusIndicator" class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span>جاري الاتصال بالمزامنة الفورية...</span>
+            </p>
+        </div>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- النوافذ المنبثقة (Modals)                   -->
+    <!-- ========================================== -->
+
+    <!-- 1. نافذة تسجيل الدخول (بدون أي إظهار لكلمات السر) -->
+    <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 animate-slide-down">
+            <div class="flex justify-between items-center pb-3.5 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-blue-50 text-blue-600 p-2 rounded-xl">
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900">تسجيل دخول المدرس</h3>
+                </div>
+                <button onclick="closeModal('loginModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="loginForm" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">اختر الاسم</label>
+                    <select id="loginTeacherSelect" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 outline-none cursor-pointer">
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة السر</label>
+                    <input type="password" id="loginPasswordInput" placeholder="••••••••" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 outline-none">
+                    <p id="loginErrorMsg" class="hidden text-xs text-red-600 font-semibold mt-1.5 flex items-center gap-1">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                        <span>كلمة السر غير صحيحة، حاول مرة أخرى.</span>
+                    </p>
+                </div>
+
+                <div class="pt-2 flex gap-2.5">
+                    <button type="submit" class="flex-1 bg-slate-900 hover:bg-blue-600 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer">
+                        دخول
+                    </button>
+                    <button type="button" onclick="closeModal('loginModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition cursor-pointer">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. نافذة تعديل الحصة المنبثقة (Edit Session Modal) -->
+    <div id="editSessionModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-slide-down">
+            <div class="flex justify-between items-center pb-3.5 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-amber-50 text-amber-600 p-2 rounded-xl">
+                        <i data-lucide="edit-3" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900">تعديل موعد الحصة</h3>
+                </div>
+                <button onclick="closeModal('editSessionModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="editSessionForm" class="mt-4 space-y-4">
+                <input type="hidden" id="editSessionId">
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">المادة / الصف الدراسي <span class="text-red-500">*</span></label>
+                    <input type="text" id="editSubject" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-blue-600 outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">اليوم <span class="text-red-500">*</span></label>
+                        <select id="editDay" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium focus:bg-white focus:border-blue-600 outline-none cursor-pointer">
+                            <option value="السبت">السبت</option>
+                            <option value="الأحد">الأحد</option>
+                            <option value="الإثنين">الإثنين</option>
+                            <option value="الثلاثاء">الثلاثاء</option>
+                            <option value="الأربعاء">الأربعاء</option>
+                            <option value="الخميس">الخميس</option>
+                            <option value="الجمعة">الجمعة</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">القاعة (اختياري)</label>
+                        <input type="text" id="editRoom" placeholder="مثال: قاعة 1" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm focus:bg-white focus:border-blue-600 outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">من الساعة <span class="text-red-500">*</span></label>
+                        <input type="time" id="editStartTime" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm focus:bg-white focus:border-blue-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">إلى الساعة <span class="text-red-500">*</span></label>
+                        <input type="time" id="editEndTime" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm focus:bg-white focus:border-blue-600 outline-none">
+                    </div>
+                </div>
+
+                <div class="pt-2 flex gap-2.5">
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer">
+                        حفظ التعديلات
+                    </button>
+                    <button type="button" onclick="closeModal('editSessionModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition cursor-pointer">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. نافذة تغيير كلمة المرور الخاصة بالمدرس -->
+    <div id="changePasswordModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 animate-slide-down">
+            <div class="flex justify-between items-center pb-3.5 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-slate-100 text-slate-700 p-2 rounded-xl">
+                        <i data-lucide="key-round" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900">تغيير كلمة المرور</h3>
+                </div>
+                <button onclick="closeModal('changePasswordModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="changePasswordForm" class="mt-4 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة السر الحالية</label>
+                    <input type="password" id="oldPasswordInput" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-blue-600 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة السر الجديدة</label>
+                    <input type="password" id="newPasswordInput" minlength="3" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-blue-600 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">تأكيد كلمة السر الجديدة</label>
+                    <input type="password" id="confirmNewPasswordInput" minlength="3" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:border-blue-600 outline-none">
+                </div>
+                <p id="changePassError" class="hidden text-xs text-red-600 font-semibold"></p>
+
+                <div class="pt-2 flex gap-2.5">
+                    <button type="submit" class="flex-1 bg-slate-900 hover:bg-blue-600 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer">
+                        تحديث كلمة السر
+                    </button>
+                    <button type="button" onclick="closeModal('changePasswordModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition cursor-pointer">
+                        إلغاء
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. نافذة تأكيد الحذف المخصصة -->
+    <div id="confirmDeleteModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center animate-slide-down">
+            <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">تأكيد حذف الحصة</h3>
+            <p id="confirmDeleteDesc" class="text-xs text-slate-500 mt-1.5 mb-5 leading-relaxed"></p>
+            <div class="flex gap-2.5">
+                <button id="confirmDeleteYesBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
+                    نعم، احذف الحصة
+                </button>
+                <button onclick="closeModal('confirmDeleteModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
+                    تراجع
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. نافذة إعدادات المزامنة السحابية (Firebase Config) للعمل أونلاين على Vercel / GitHub -->
+    <div id="firebaseConfigModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 animate-slide-down">
+            <div class="flex justify-between items-center pb-3.5 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-blue-50 text-blue-600 p-2 rounded-xl">
+                        <i data-lucide="cloud" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">إعدادات المزامنة السحابية الحية</h3>
+                        <p class="text-[11px] text-slate-500">لمشاركة الجدول لحظياً بين مينا وماري وسالي على الإنترنت</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('firebaseConfigModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-3 text-xs text-slate-600 leading-relaxed">
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-1">
+                    <p class="font-bold text-slate-800">خطوات الربط السريع (مجاناً مدى الحياة):</p>
+                    <ol class="list-decimal list-inside space-y-1 text-[11px]">
+                        <li>افتح <a href="https://console.firebase.google.com" target="_blank" class="text-blue-600 font-bold underline">Firebase Console</a> وأنشئ مشروعاً مجانياً.</li>
+                        <li>أنشئ قاعدة بيانات <strong>Firestore Database</strong> في وضع الاختبار (Test Mode).</li>
+                        <li>من إعدادات المشروع (Project Settings) أضف تطبيق ويب <code>&lt;/&gt;</code> وانسخ كود <code>firebaseConfig</code> والصقه بالأسفل:</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">الصق كود firebaseConfig هنا (JSON أو كود JS):</label>
+                    <textarea id="firebaseConfigTextarea" rows="5" dir="ltr" placeholder='{"apiKey": "AIzaSy...", "authDomain": "...", "projectId": "...", "storageBucket": "...", "messagingSenderId": "...", "appId": "..."}' class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:border-blue-600 outline-none"></textarea>
+                    <p id="firebaseConfigError" class="hidden text-xs text-red-600 font-semibold mt-1"></p>
+                </div>
+
+                <div class="pt-2 flex flex-wrap gap-2">
+                    <button type="button" onclick="saveFirebaseConfigFromModal()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition cursor-pointer">
+                        حفظ وتفعيل المزامنة الحية
+                    </button>
+                    <button type="button" onclick="clearFirebaseConfig()" class="px-3.5 py-2.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 font-semibold text-xs transition cursor-pointer">
+                        إلغاء الربط
+                    </button>
+                    <button type="button" onclick="closeModal('firebaseConfigModal')" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition cursor-pointer">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. البيانات الأساسية وإعدادات المزامنة السحابية
+        // ==========================================
+        const HARDCODED_FIREBASE_CONFIG = null;
+
+        const STORAGE_KEYS = {
+            TEACHERS: 'alfaroul_teachers_v2',
+            SESSIONS: 'alfaroul_sessions_v2',
+            AUTH_USER: 'alfaroul_active_user_v2',
+            FB_CONFIG: 'alfaroul_firebase_config_v1'
+        };
+
+        const DAYS_ORDER = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+
+        const INITIAL_TEACHERS = [
+            {
+                id: 'mina',
+                name: 'مينا ارنست',
+                password: '1111',
+                theme: {
+                    cardBg: 'bg-blue-50/70',
+                    cardBorder: 'border-blue-200/80',
+                    avatarBg: 'bg-blue-600',
+                    badge: 'bg-blue-100 text-blue-800 border-blue-200',
+                    dot: '#2563eb'
+                }
+            },
+            {
+                id: 'mary',
+                name: 'ماري ارنست',
+                password: '2222',
+                theme: {
+                    cardBg: 'bg-purple-50/70',
+                    cardBorder: 'border-purple-200/80',
+                    avatarBg: 'bg-purple-600',
+                    badge: 'bg-purple-100 text-purple-800 border-purple-200',
+                    dot: '#9333ea'
+                }
+            },
+            {
+                id: 'sally',
+                name: 'سالي سامي',
+                password: '3333',
+                theme: {
+                    cardBg: 'bg-emerald-50/70',
+                    cardBorder: 'border-emerald-200/80',
+                    avatarBg: 'bg-emerald-600',
+                    badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                    dot: '#059669'
+                }
+            }
+        ];
+
+        const INITIAL_SESSIONS = [
+            { id: 'init_1', teacherId: 'mina', day: 'السبت', startTime: '14:00', endTime: '16:00', subject: 'الصف الثالث الثانوي - مجموعة أ', room: 'قاعة 1' },
+            { id: 'init_2', teacherId: 'mary', day: 'السبت', startTime: '16:00', endTime: '18:00', subject: 'الصف الثاني الثانوي', room: 'قاعة 1' },
+            { id: 'init_3', teacherId: 'sally', day: 'الأحد', startTime: '15:00', endTime: '17:00', subject: 'الصف الأول الثانوي', room: 'قاعة 2' },
+            { id: 'init_4', teacherId: 'mina', day: 'الإثنين', startTime: '17:00', endTime: '19:00', subject: 'الصف الثالث الإعدادي', room: 'قاعة 1' }
+        ];
+
+        let teachers = [];
+        let sessions = [];
+        let currentUserId = null;
+        let sessionToDeleteId = null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let appId = 'alfaroul-center-live';
+        let cloudReady = false;
+        let hasSeededCloudSessions = false;
+        let hasSeededCloudTeachers = false;
+        let unsubscribeSessions = null;
+        let unsubscribeTeachers = null;
+
+        // ==========================================
+        // 2. التهيئة وتحميل البيانات والمزامنة الفورية
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', async () => {
+            initLocalCache();
+            setupEventListeners();
+            populateSelects();
+            renderAll();
+            await initCloudSync();
+        });
+
+        function initLocalCache() {
+            try {
+                const storedTeachers = localStorage.getItem(STORAGE_KEYS.TEACHERS);
+                const storedSessions = localStorage.getItem(STORAGE_KEYS.SESSIONS);
+                const storedUser = sessionStorage.getItem(STORAGE_KEYS.AUTH_USER);
+
+                teachers = storedTeachers ? JSON.parse(storedTeachers) : JSON.parse(JSON.stringify(INITIAL_TEACHERS));
+                sessions = storedSessions ? JSON.parse(storedSessions) : JSON.parse(JSON.stringify(INITIAL_SESSIONS));
+
+                if (!storedTeachers) localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
+                if (!storedSessions) localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
+
+                if (storedUser && teachers.some(t => t.id === storedUser)) {
+                    currentUserId = storedUser;
+                }
+            } catch (err) {
+                console.error('Error loading local cache:', err);
+                teachers = JSON.parse(JSON.stringify(INITIAL_TEACHERS));
+                sessions = JSON.parse(JSON.stringify(INITIAL_SESSIONS));
+            }
+        }
+
+        function resolveFirebaseConfig() {
+            if (HARDCODED_FIREBASE_CONFIG && HARDCODED_FIREBASE_CONFIG.apiKey && HARDCODED_FIREBASE_CONFIG.projectId) {
+                return { config: HARDCODED_FIREBASE_CONFIG, source: 'hardcoded' };
+            }
+            try {
+                const savedRaw = localStorage.getItem(STORAGE_KEYS.FB_CONFIG);
+                if (savedRaw) {
+                    const parsed = JSON.parse(savedRaw);
+                    if (parsed && parsed.apiKey && parsed.projectId) {
+                        return { config: parsed, source: 'localStorage' };
+                    }
+                }
+            } catch (e) {
+                console.warn('Invalid saved firebase config');
+            }
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    return { config: JSON.parse(__firebase_config), source: 'env' };
+                } catch (e) {
+                    console.warn('Invalid env firebase config');
+                }
+            }
+            return null;
+        }
+
+        async function initCloudSync() {
+            updateSyncStatus('syncing', 'جاري الاتصال بالسحابة...');
+            cloudReady = false;
+            hasSeededCloudSessions = false;
+            hasSeededCloudTeachers = false;
+
+            if (unsubscribeSessions) { unsubscribeSessions(); unsubscribeSessions = null; }
+            if (unsubscribeTeachers) { unsubscribeTeachers(); unsubscribeTeachers = null; }
+
+            try {
+                const resolved = resolveFirebaseConfig();
+                if (!resolved) {
+                    updateSyncStatus('local', 'وضع محلي (يحتاج ربط Firebase للمزامنة بين الأجهزة)');
+                    return;
+                }
+
+                appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : 'alfaroul-center-live';
+
+                const existingApps = getApps();
+                for (const existingApp of existingApps) {
+                    await deleteApp(existingApp);
+                }
+
+                const app = initializeApp(resolved.config);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                try {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    currentUser = auth.currentUser;
+                } catch (authErr) {
+                    console.warn('Anonymous auth skipped or disabled, using direct Firestore rules:', authErr.message);
+                    currentUser = { uid: 'public-client' };
+                }
+
+                cloudReady = true;
+                updateSyncStatus('live', 'متصل سحابياً (مزامنة حية)');
+                subscribeToCloudData();
+            } catch (err) {
+                console.error('Cloud sync initialization error:', err);
+                cloudReady = false;
+                updateSyncStatus('local', 'وضع محلي (تعذر الاتصال بالسحابة)');
+            }
+        }
+
+        function getPublicCollectionRef(collectionName) {
+            return collection(db, 'artifacts', appId, 'public', 'data', collectionName);
+        }
+
+        function getPublicDocRef(collectionName, docId) {
+            return doc(db, 'artifacts', appId, 'public', 'data', collectionName, docId);
+        }
+
+        function subscribeToCloudData() {
+            if (!cloudReady || !db) return;
+
+            const sessionsCol = getPublicCollectionRef('sessions');
+            unsubscribeSessions = onSnapshot(
+                sessionsCol,
+                async (snapshot) => {
+                    try {
+                        if (snapshot.empty && !hasSeededCloudSessions) {
+                            hasSeededCloudSessions = true;
+                            const seedList = sessions.length > 0 ? sessions : INITIAL_SESSIONS;
+                            for (const item of seedList) {
+                                await setDoc(getPublicDocRef('sessions', item.id), item);
+                            }
+                            return;
+                        }
+
+                        hasSeededCloudSessions = true;
+                        const cloudSessions = [];
+                        snapshot.forEach((docSnap) => {
+                            cloudSessions.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+
+                        sessions = cloudSessions;
+                        localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
+                        renderTeacherCards();
+                        renderSchedule();
+                    } catch (e) {
+                        console.error('Error processing sessions snapshot:', e);
+                    }
+                },
+                (err) => {
+                    console.error('Sessions snapshot error:', err);
+                    cloudReady = false;
+                    updateSyncStatus('local', 'وضع محلي (تأكد من تفعيل Firestore Test Mode)');
+                    showToast('error', 'تنبيه المزامنة السحابية', 'تعذرت القراءة من Firestore. تأكد من تفعيل قاعدة البيانات بصلاحيات القراءة والكتابة.');
+                }
+            );
+
+            const teachersCol = getPublicCollectionRef('teachers');
+            unsubscribeTeachers = onSnapshot(
+                teachersCol,
+                async (snapshot) => {
+                    try {
+                        if (snapshot.empty && !hasSeededCloudTeachers) {
+                            hasSeededCloudTeachers = true;
+                            for (const t of INITIAL_TEACHERS) {
+                                await setDoc(getPublicDocRef('teachers', t.id), t);
+                            }
+                            return;
+                        }
+
+                        hasSeededCloudTeachers = true;
+                        const cloudMap = new Map();
+                        snapshot.forEach((docSnap) => {
+                            cloudMap.set(docSnap.id, { id: docSnap.id, ...docSnap.data() });
+                        });
+
+                        teachers = INITIAL_TEACHERS.map((baseTeacher) => {
+                            const remote = cloudMap.get(baseTeacher.id);
+                            return remote
+                                ? {
+                                      ...baseTeacher,
+                                      ...remote,
+                                      theme: remote.theme || baseTeacher.theme
+                                  }
+                                : baseTeacher;
+                        });
+
+                        localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
+                        if (currentUserId && !teachers.some((t) => t.id === currentUserId)) {
+                            currentUserId = null;
+                            sessionStorage.removeItem(STORAGE_KEYS.AUTH_USER);
+                        }
+                        renderAll();
+                    } catch (e) {
+                        console.error('Error processing teachers snapshot:', e);
+                    }
+                },
+                (err) => {
+                    console.error('Teachers snapshot error:', err);
+                }
+            );
+        }
+
+        function updateSyncStatus(mode, text) {
+            const indicator = document.getElementById('syncStatusIndicator');
+            const headerDot = document.getElementById('headerSyncDot');
+            const headerText = document.getElementById('headerSyncText');
+
+            if (mode === 'live') {
+                if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-xs shadow-emerald-400';
+                if (headerText) headerText.textContent = 'متصل سحابياً';
+                if (indicator) {
+                    indicator.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span class="text-emerald-700 font-semibold">${text}</span>
+                    `;
+                }
+            } else if (mode === 'syncing') {
+                if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                if (headerText) headerText.textContent = 'جاري الربط...';
+                if (indicator) {
+                    indicator.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span>${text}</span>
+                    `;
+                }
+            } else {
+                if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                if (headerText) headerText.textContent = 'وضع محلي';
+                if (indicator) {
+                    indicator.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        <span class="text-slate-600 font-medium">${text}</span>
+                    `;
+                }
+            }
+        }
+
+        function openFirebaseConfigModal() {
+            const textarea = document.getElementById('firebaseConfigTextarea');
+            const errEl = document.getElementById('firebaseConfigError');
+            errEl.classList.add('hidden');
+            const saved = localStorage.getItem(STORAGE_KEYS.FB_CONFIG);
+            textarea.value = saved ? JSON.stringify(JSON.parse(saved), null, 2) : '';
+            openModal('firebaseConfigModal');
+        }
+
+        function parseFirebaseConfigInput(rawText) {
+            const cleaned = rawText.trim();
+            if (!cleaned) throw new Error('يرجى لصق كود إعدادات Firebase أولاً.');
+
+            try {
+                const direct = JSON.parse(cleaned);
+                if (direct.apiKey && direct.projectId) return direct;
+            } catch (_) {}
+
+            const match = cleaned.match(/\{[\s\S]*\}/);
+            if (!match) throw new Error('صيغة الكود غير صحيحة. تأكد من نسخ القوسين { ... } بالكامل.');
+
+            const objStr = match[0];
+            const extractField = (key) => {
+                const regex = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
+                const m = objStr.match(regex);
+                return m ? m[1].trim() : '';
+            };
+
+            const config = {
+                apiKey: extractField('apiKey'),
+                authDomain: extractField('authDomain'),
+                projectId: extractField('projectId'),
+                storageBucket: extractField('storageBucket'),
+                messagingSenderId: extractField('messagingSenderId'),
+                appId: extractField('appId')
+            };
+
+            if (!config.apiKey || !config.projectId) {
+                throw new Error('الكود يفتقد إلى apiKey أو projectId. تأكد من نسخ كود firebaseConfig الصحيح.');
+            }
+            return config;
+        }
+
+        async function saveFirebaseConfigFromModal() {
+            const textarea = document.getElementById('firebaseConfigTextarea');
+            const errEl = document.getElementById('firebaseConfigError');
+            errEl.classList.add('hidden');
+
+            try {
+                const config = parseFirebaseConfigInput(textarea.value);
+                localStorage.setItem(STORAGE_KEYS.FB_CONFIG, JSON.stringify(config));
+                closeModal('firebaseConfigModal');
+                showToast('info', 'جاري تفعيل المزامنة', 'تم حفظ الإعدادات وجاري الاتصال بقاعدة البيانات...');
+                await initCloudSync();
+            } catch (err) {
+                errEl.textContent = err.message;
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        async function clearFirebaseConfig() {
+            localStorage.removeItem(STORAGE_KEYS.FB_CONFIG);
+            document.getElementById('firebaseConfigTextarea').value = '';
+            closeModal('firebaseConfigModal');
+            await initCloudSync();
+            showToast('info', 'تم إلغاء الربط السحابي', 'يعمل التطبيق الآن في الوضع المحلي على هذا الجهاز فقط.');
+        }
+
+        function saveSessionToCloud(sessionObj) {
+            localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
+            if (cloudReady && db) {
+                setDoc(getPublicDocRef('sessions', sessionObj.id), sessionObj).catch((err) => {
+                    console.error('Failed to sync session to cloud:', err);
+                    showToast('error', 'تنبيه مزامنة', 'تم الحفظ على جهازك لكن تعذر الإرسال للسحابة. تأكد من صلاحيات Firestore.');
+                });
+            }
+        }
+
+        function deleteSessionFromCloud(sessionId) {
+            localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
+            if (cloudReady && db) {
+                deleteDoc(getPublicDocRef('sessions', sessionId)).catch((err) => {
+                    console.error('Failed to delete session from cloud:', err);
+                    showToast('error', 'تنبيه مزامنة', 'تم الحذف على جهازك لكن تعذر التحديث في السحابة.');
+                });
+            }
+        }
+
+        function saveTeacherToCloud(teacherObj) {
+            localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
+            if (cloudReady && db) {
+                setDoc(getPublicDocRef('teachers', teacherObj.id), teacherObj).catch((err) => {
+                    console.error('Failed to sync teacher update to cloud:', err);
+                });
+            }
+        }
+
+        function persistSessions() {
+            localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
+        }
+
+        function getCurrentTeacher() {
+            return teachers.find(t => t.id === currentUserId) || null;
+        }
+
+        function setupEventListeners() {
+            document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
+            document.getElementById('addSessionForm').addEventListener('submit', handleAddSessionSubmit);
+            document.getElementById('editSessionForm').addEventListener('submit', handleEditSessionSubmit);
+            document.getElementById('changePasswordForm').addEventListener('submit', handleChangePasswordSubmit);
+            document.getElementById('confirmDeleteYesBtn').addEventListener('click', executeDeleteSession);
+        }
+
+        // ==========================================
+        // 3. دوال الوقت والتنسيق
+        // ==========================================
+        function timeToMinutes(timeStr) {
+            if (!timeStr) return 0;
+            const [h, m] = timeStr.split(':').map(Number);
+            return (h * 60) + m;
+        }
+
+        function formatTime12(timeStr) {
+            if (!timeStr) return '';
+            let [h, m] = timeStr.split(':').map(Number);
+            const suffix = h >= 12 ? 'م' : 'ص';
+            h = h % 12 || 12;
+            return `${h}:${m.toString().padStart(2, '0')} ${suffix}`;
+        }
+
+        function getDurationText(startStr, endStr) {
+            const diff = timeToMinutes(endStr) - timeToMinutes(startStr);
+            if (diff <= 0) return '';
+            const hrs = Math.floor(diff / 60);
+            const mins = diff % 60;
+            if (hrs > 0 && mins > 0) return `${hrs} س و ${mins} د`;
+            if (hrs > 0) return `${hrs} ${hrs === 1 ? 'ساعة' : hrs === 2 ? 'ساعتان' : 'ساعات'}`;
+            return `${mins} دقيقة`;
+        }
+
+        // ==========================================
+        // 4. إدارة تسجيل الدخول والخروج وتغيير كلمة السر
+        // ==========================================
+        function openLoginModal() {
+            document.getElementById('loginPasswordInput').value = '';
+            document.getElementById('loginErrorMsg').classList.add('hidden');
+            openModal('loginModal');
+            setTimeout(() => document.getElementById('loginPasswordInput').focus(), 100);
+        }
+
+        function handleLoginSubmit(e) {
+            e.preventDefault();
+            const selectedId = document.getElementById('loginTeacherSelect').value;
+            const enteredPass = document.getElementById('loginPasswordInput').value;
+            const teacher = teachers.find(t => t.id === selectedId);
+
+            if (teacher && teacher.password === enteredPass) {
+                currentUserId = teacher.id;
+                sessionStorage.setItem(STORAGE_KEYS.AUTH_USER, teacher.id);
+                closeModal('loginModal');
+                renderAll();
+                showToast('success', `أهلاً بك يا أ/ ${teacher.name}`, 'يمكنك الآن إضافة مواعيدك أو تعديلها وحذفها ومشاركتها فوراً.');
+            } else {
+                document.getElementById('loginErrorMsg').classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            currentUserId = null;
+            sessionStorage.removeItem(STORAGE_KEYS.AUTH_USER);
+            renderAll();
+            showToast('info', 'تم تسجيل الخروج', 'أنت الآن في وضع مشاهدة الجدول فقط.');
+        }
+
+        function openChangePasswordModal() {
+            document.getElementById('changePasswordForm').reset();
+            document.getElementById('changePassError').classList.add('hidden');
+            openModal('changePasswordModal');
+        }
+
+        function handleChangePasswordSubmit(e) {
+            e.preventDefault();
+            const teacher = getCurrentTeacher();
+            if (!teacher) return;
+
+            const oldPass = document.getElementById('oldPasswordInput').value;
+            const newPass = document.getElementById('newPasswordInput').value;
+            const confirmPass = document.getElementById('confirmNewPasswordInput').value;
+            const errorEl = document.getElementById('changePassError');
+
+            if (oldPass !== teacher.password) {
+                errorEl.textContent = 'كلمة السر الحالية غير صحيحة.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            if (newPass !== confirmPass) {
+                errorEl.textContent = 'كلمة السر الجديدة وتأكيدها غير متطابقين.';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            teacher.password = newPass;
+            saveTeacherToCloud(teacher);
+            closeModal('changePasswordModal');
+            showToast('success', 'تم تحديث كلمة السر', 'تم حفظ كلمة السر الجديدة بنجاح.');
+        }
+
+        // ==========================================
+        // 5. فحص تضارب المواعيد (Conflict Detection)
+        // ==========================================
+        function findConflict(candidateSession, excludeId = null) {
+            const newStart = timeToMinutes(candidateSession.startTime);
+            const newEnd = timeToMinutes(candidateSession.endTime);
+            const strictCenter = document.getElementById('strictConflictMode').checked;
+
+            for (const existing of sessions) {
+                if (excludeId && existing.id === excludeId) continue;
+                if (existing.day !== candidateSession.day) continue;
+
+                const exStart = timeToMinutes(existing.startTime);
+                const exEnd = timeToMinutes(existing.endTime);
+
+                const overlaps = (newStart < exEnd) && (newEnd > exStart);
+                if (!overlaps) continue;
+
+                const otherTeacher = teachers.find(t => t.id === existing.teacherId);
+                const otherName = otherTeacher ? otherTeacher.name : 'مدرس آخر';
+                const timeRange = `${formatTime12(existing.startTime)} إلى ${formatTime12(existing.endTime)}`;
+
+                if (strictCenter) {
+                    return `يوجد تضارب في الموعد! هذا الوقت محجوز لـ (${otherName}) لمادة "${existing.subject}" يوم ${existing.day} من ${timeRange}.`;
+                } else {
+                    if (existing.teacherId === candidateSession.teacherId) {
+                        return `لديك حصة أخرى مسجلة في نفس التوقيت ("${existing.subject}") من ${timeRange}.`;
+                    }
+                    const roomA = (candidateSession.room || '').trim();
+                    const roomB = (existing.room || '').trim();
+                    if (roomA && roomB && roomA === roomB) {
+                        return `القاعة (${roomA}) محجوزة في هذا الوقت لـ (${otherName}) من ${timeRange}. اختر قاعة أخرى أو وقتاً آخر.`;
+                    }
+                }
+            }
+            return null;
+        }
+
+        // ==========================================
+        // 6. إضافة وتعديل وحذف الحصص (CRUD)
+        // ==========================================
+        function handleAddSessionSubmit(e) {
+            e.preventDefault();
+            try {
+                const teacher = getCurrentTeacher();
+                if (!teacher) {
+                    showToast('error', 'تنبيه', 'يرجى تسجيل الدخول أولاً.');
+                    return;
+                }
+
+                const subjectInput = document.getElementById('addSubject');
+                const dayInput = document.getElementById('addDay');
+                const startInput = document.getElementById('addStartTime');
+                const endInput = document.getElementById('addEndTime');
+                const roomInput = document.getElementById('addRoom');
+
+                const subject = subjectInput.value.trim();
+                const day = dayInput.value;
+                const startTime = startInput.value;
+                const endTime = endInput.value;
+                const room = roomInput ? roomInput.value.trim() : '';
+
+                if (!subject || !day || !startTime || !endTime) {
+                    showToast('error', 'بيانات ناقصة', 'يرجى ملء المادة واليوم ووقت البداية والنهاية.');
+                    return;
+                }
+
+                if (timeToMinutes(startTime) >= timeToMinutes(endTime)) {
+                    showToast('error', 'خطأ في التوقيت', 'يجب أن يكون وقت نهاية الحصة بعد وقت البداية.');
+                    return;
+                }
+
+                const newSession = {
+                    id: 'sess_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+                    teacherId: teacher.id,
+                    subject,
+                    day,
+                    startTime,
+                    endTime,
+                    room
+                };
+
+                const conflictMessage = findConflict(newSession);
+                if (conflictMessage) {
+                    showToast('error', 'تضارب في المواعيد!', conflictMessage);
+                    return;
+                }
+
+                sessions.push(newSession);
+                persistSessions();
+
+                subjectInput.value = '';
+                startInput.value = '';
+                endInput.value = '';
+                if (roomInput) roomInput.value = '';
+
+                renderAll();
+                showToast('success', 'تمت إضافة الحصة بنجاح', `${subject} — يوم ${day} (${formatTime12(startTime)})`);
+
+                saveSessionToCloud(newSession);
+            } catch (err) {
+                console.error('Add session error:', err);
+                showToast('error', 'حدث خطأ غير متوقع', 'تعذرت إضافة الحصة، يرجى المحاولة مرة أخرى.');
+            }
+        }
+
+        function openEditSessionModal(sessionId) {
+            const teacher = getCurrentTeacher();
+            const session = sessions.find(s => s.id === sessionId);
+            if (!teacher || !session || session.teacherId !== teacher.id) return;
+
+            document.getElementById('editSessionId').value = session.id;
+            document.getElementById('editSubject').value = session.subject;
+            document.getElementById('editDay').value = session.day;
+            document.getElementById('editStartTime').value = session.startTime;
+            document.getElementById('editEndTime').value = session.endTime;
+            document.getElementById('editRoom').value = session.room || '';
+
+            openModal('editSessionModal');
+        }
+
+        function handleEditSessionSubmit(e) {
+            e.preventDefault();
+            const teacher = getCurrentTeacher();
+            if (!teacher) return;
+
+            const id = document.getElementById('editSessionId').value;
+            const subject = document.getElementById('editSubject').value.trim();
+            const day = document.getElementById('editDay').value;
+            const startTime = document.getElementById('editStartTime').value;
+            const endTime = document.getElementById('editEndTime').value;
+            const room = document.getElementById('editRoom').value.trim();
+
+            if (timeToMinutes(startTime) >= timeToMinutes(endTime)) {
+                showToast('error', 'خطأ في التوقيت', 'يجب أن يكون وقت نهاية الحصة بعد وقت البداية.');
+                return;
+            }
+
+            const updatedData = {
+                id,
+                teacherId: teacher.id,
+                subject,
+                day,
+                startTime,
+                endTime,
+                room
+            };
+
+            const conflictMessage = findConflict(updatedData, id);
+            if (conflictMessage) {
+                showToast('error', 'تضارب في المواعيد!', conflictMessage);
+                return;
+            }
+
+            const index = sessions.findIndex(s => s.id === id);
+            if (index !== -1) {
+                sessions[index] = updatedData;
+                persistSessions();
+                closeModal('editSessionModal');
+                renderAll();
+                showToast('success', 'تم تعديل الموعد', 'تم حفظ التغييرات الجديدة في الجدول بنجاح.');
+                saveSessionToCloud(updatedData);
+            }
+        }
+
+        function promptDeleteSession(sessionId) {
+            const teacher = getCurrentTeacher();
+            const session = sessions.find(s => s.id === sessionId);
+            if (!teacher || !session || session.teacherId !== teacher.id) return;
+
+            sessionToDeleteId = sessionId;
+            document.getElementById('confirmDeleteDesc').textContent = `هل تريد حذف حصة "${session.subject}" يوم ${session.day} من الساعة ${formatTime12(session.startTime)}؟`;
+            openModal('confirmDeleteModal');
+        }
+
+        function executeDeleteSession() {
+            if (!sessionToDeleteId) return;
+            const targetId = sessionToDeleteId;
+            sessions = sessions.filter(s => s.id !== targetId);
+            sessionToDeleteId = null;
+            persistSessions();
+            closeModal('confirmDeleteModal');
+            renderAll();
+            showToast('info', 'تم حذف الحصة', 'أصبح الموعد متاحاً الآن في الجدول.');
+            deleteSessionFromCloud(targetId);
+        }
+
+        // ==========================================
+        // 7. التصفية والعرض (Rendering UI)
+        // ==========================================
+        function populateSelects() {
+            const loginSelect = document.getElementById('loginTeacherSelect');
+            const filterSelect = document.getElementById('filterTeacher');
+
+            loginSelect.innerHTML = '';
+            filterSelect.innerHTML = '<option value="all">كل المدرسين</option>';
+
+            teachers.forEach(t => {
+                const opt1 = document.createElement('option');
+                opt1.value = t.id;
+                opt1.textContent = t.name;
+                loginSelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = t.id;
+                opt2.textContent = t.name;
+                filterSelect.appendChild(opt2);
+            });
+        }
+
+        function handleFilterChange() {
+            const tVal = document.getElementById('filterTeacher').value;
+            const dVal = document.getElementById('filterDay').value;
+            const showAllBtn = document.getElementById('showAllBtn');
+
+            if (tVal === 'all' && dVal === 'all') {
+                showAllBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition cursor-pointer';
+            } else {
+                showAllBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition cursor-pointer';
+            }
+            renderSchedule();
+        }
+
+        function resetFilters() {
+            document.getElementById('filterTeacher').value = 'all';
+            document.getElementById('filterDay').value = 'all';
+            handleFilterChange();
+        }
+
+        function renderAll() {
+            renderHeaderAuth();
+            renderTeacherCards();
+            renderSchedule();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderHeaderAuth() {
+            const authSection = document.getElementById('authSection');
+            const addPanel = document.getElementById('addSessionPanel');
+            const teacher = getCurrentTeacher();
+
+            if (teacher) {
+                addPanel.classList.remove('hidden');
+                document.getElementById('addFormBadge').style.backgroundColor = teacher.theme.dot;
+
+                authSection.innerHTML = `
+                    <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${teacher.theme.dot}"></span>
+                        <span class="text-xs sm:text-sm font-bold text-white pl-1">${teacher.name}</span>
+                        <button onclick="openChangePasswordModal()" class="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition cursor-pointer" title="تغيير كلمة السر">
+                            <i data-lucide="key-round" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="handleLogout()" class="bg-red-500/15 hover:bg-red-500/25 text-red-400 px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                            <span>خروج</span>
+                        </button>
+                    </div>
+                `;
+            } else {
+                addPanel.classList.add('hidden');
+                authSection.innerHTML = `
+                    <button onclick="openLoginModal()" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>دخول المدرسين</span>
+                    </button>
+                `;
+            }
+        }
+
+        function renderTeacherCards() {
+            const container = document.getElementById('teachersCards');
+            container.innerHTML = '';
+
+            teachers.forEach(teacher => {
+                const count = sessions.filter(s => s.teacherId === teacher.id).length;
+                const isActive = currentUserId === teacher.id;
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-4 border transition-all ${teacher.theme.cardBg} ${teacher.theme.cardBorder} ${isActive ? 'ring-2 ring-offset-2 ring-slate-900 shadow-md' : ''}`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl ${teacher.theme.avatarBg} text-white flex items-center justify-center font-extrabold text-lg shadow-xs">
+                                ${teacher.name.charAt(0)}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-bold text-slate-900 text-sm sm:text-base">${teacher.name}</h3>
+                                    ${isActive ? '<span class="text-[10px] font-bold bg-slate-900 text-white px-2 py-0.5 rounded-full">نشط</span>' : ''}
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">عضو هيئة التدريس</p>
+                            </div>
+                        </div>
+                        <div class="bg-white/90 px-3 py-1.5 rounded-xl border border-black/5 text-center min-w-[60px]">
+                            <span class="block text-base font-extrabold text-slate-900 leading-none">${count}</span>
+                            <span class="text-[10px] text-slate-500 font-bold">حصص</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderSchedule() {
+            const container = document.getElementById('scheduleContainer');
+            const filterTeacher = document.getElementById('filterTeacher').value;
+            const filterDay = document.getElementById('filterDay').value;
+
+            container.innerHTML = '';
+            const daysList = filterDay === 'all' ? DAYS_ORDER : [filterDay];
+
+            daysList.forEach(day => {
+                let daySessions = sessions.filter(s => s.day === day);
+                if (filterTeacher !== 'all') {
+                    daySessions = daySessions.filter(s => s.teacherId === filterTeacher);
+                }
+
+                daySessions.sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+                const dayCard = document.createElement('div');
+                dayCard.className = 'border border-slate-200/90 rounded-2xl overflow-hidden bg-white shadow-2xs';
+
+                dayCard.innerHTML = `
+                    <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+                            <h3 class="font-bold text-sm sm:text-base">${day}</h3>
+                        </div>
+                        <span class="text-[11px] font-semibold bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded-lg">
+                            ${daySessions.length === 0 ? 'متاح' : `${daySessions.length} ${daySessions.length === 1 ? 'حصة' : daySessions.length === 2 ? 'حصتان' : 'حصص'}`}
+                        </span>
+                    </div>
+                `;
+
+                if (daySessions.length === 0) {
+                    const emptyBox = document.createElement('div');
+                    emptyBox.className = 'p-4 text-center text-xs text-slate-400 bg-slate-50/30';
+                    emptyBox.textContent = 'لا توجد حصص مسجلة في هذا اليوم.';
+                    dayCard.appendChild(emptyBox);
+                } else {
+                    const list = document.createElement('div');
+                    list.className = 'divide-y divide-slate-100';
+
+                    daySessions.forEach(session => {
+                        const teacher = teachers.find(t => t.id === session.teacherId) || teachers[0];
+                        const isOwner = currentUserId && currentUserId === session.teacherId;
+
+                        const item = document.createElement('div');
+                        item.className = `p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3.5 transition ${isOwner ? 'bg-blue-50/20 hover:bg-blue-50/40' : 'hover:bg-slate-50/80'}`;
+
+                        item.innerHTML = `
+                            <div class="flex items-center gap-3 md:w-1/4">
+                                <div class="bg-slate-100/90 border border-slate-200/80 px-3 py-2 rounded-xl text-center min-w-[140px]">
+                                    <div class="text-xs sm:text-sm font-extrabold text-slate-900" dir="ltr">
+                                        ${formatTime12(session.startTime)} - ${formatTime12(session.endTime)}
+                                    </div>
+                                    <div class="text-[10px] text-slate-500 font-semibold mt-0.5">
+                                        ${getDurationText(session.startTime, session.endTime)}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex-1 space-y-1.5">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-xs font-bold border ${teacher.theme.badge}">
+                                        <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${teacher.theme.dot}"></span>
+                                        ${teacher.name}
+                                    </span>
+                                    ${session.room ? `
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600">
+                                            <i data-lucide="door-open" class="w-3 h-3"></i>
+                                            ${session.room}
+                                        </span>
+                                    ` : ''}
+                                </div>
+                                <h4 class="text-sm sm:text-base font-bold text-slate-800">${session.subject}</h4>
+                            </div>
+
+                            <div class="flex items-center justify-end gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+                                ${isOwner ? `
+                                    <button onclick="openEditSessionModal('${session.id}')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                        <span>تعديل</span>
+                                    </button>
+                                    <button onclick="promptDeleteSession('${session.id}')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        <span>حذف</span>
+                                    </button>
+                                ` : `
+                                    <span class="text-[11px] text-slate-400 flex items-center gap-1 px-2 py-1 select-none">
+                                        <i data-lucide="lock" class="w-3 h-3"></i>
+                                        محجوز
+                                    </span>
+                                `}
+                            </div>
+                        `;
+                        list.appendChild(item);
+                    });
+
+                    dayCard.appendChild(list);
+                }
+
+                container.appendChild(dayCard);
+            });
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // ==========================================
+        // 8. أدوات النوافذ المنبثقة والإشعارات (Modals & Toasts)
+        // ==========================================
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(type, title, message) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto rounded-2xl p-4 shadow-xl border flex items-start gap-3 animate-slide-down bg-white';
+
+            let iconHtml = '';
+            if (type === 'error') {
+                toast.classList.add('border-red-200', 'bg-red-50/95');
+                iconHtml = '<div class="p-1.5 rounded-xl bg-red-100 text-red-600 shrink-0"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>';
+            } else if (type === 'success') {
+                toast.classList.add('border-emerald-200', 'bg-emerald-50/95');
+                iconHtml = '<div class="p-1.5 rounded-xl bg-emerald-100 text-emerald-600 shrink-0"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>';
+            } else {
+                toast.classList.add('border-blue-200', 'bg-blue-50/95');
+                iconHtml = '<div class="p-1.5 rounded-xl bg-blue-100 text-blue-600 shrink-0"><i data-lucide="info" class="w-5 h-5"></i></div>';
+            }
+
+            toast.innerHTML = `
+                ${iconHtml}
+                <div class="flex-1 min-w-0">
+                    <h4 class="text-xs sm:text-sm font-bold text-slate-900">${title}</h4>
+                    <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${message}</p>
+                </div>
+                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+
+            container.appendChild(toast);
+            if (window.lucide) lucide.createIcons();
+
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(10px)';
+                    toast.style.transition = 'all 0.25s ease';
+                    setTimeout(() => toast.remove(), 250);
+                }
+            }, type === 'error' ? 7000 : 4500);
+        }
+
+        window.openLoginModal = openLoginModal;
+        window.handleLogout = handleLogout;
+        window.openChangePasswordModal = openChangePasswordModal;
+        window.openEditSessionModal = openEditSessionModal;
+        window.promptDeleteSession = promptDeleteSession;
+        window.handleFilterChange = handleFilterChange;
+        window.resetFilters = resetFilters;
+        window.closeModal = closeModal;
+        window.openFirebaseConfigModal = openFirebaseConfigModal;
+        window.saveFirebaseConfigFromModal = saveFirebaseConfigFromModal;
+        window.clearFirebaseConfig = clearFirebaseConfig;
+    </script>
+</body>
+</html>
