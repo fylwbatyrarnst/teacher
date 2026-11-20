@@ -77,10 +77,10 @@
 
                 <!-- منطقة حالة المزامنة وتسجيل الدخول -->
                 <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
-                    <button onclick="openFirebaseConfigModal()" id="headerSyncBadge" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer" title="إعدادات المزامنة السحابية بين الأجهزة">
+                    <button type="button" onclick="openSyncInfoModal()" id="headerSyncBadge" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer" title="حالة المزامنة الفورية مع Firebase Firestore">
                         <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                        <span id="headerSyncText">وضع محلي</span>
-                        <i data-lucide="cloud-cog" class="w-3.5 h-3.5 text-slate-400 mr-0.5"></i>
+                        <span id="headerSyncText">جاري الاتصال...</span>
+                        <i data-lucide="cloud" class="w-3.5 h-3.5 text-blue-400 mr-0.5"></i>
                     </button>
                     <div id="authSection" class="flex items-center gap-2">
                         <!-- يتم تعبئتها ديناميكياً -->
@@ -182,7 +182,7 @@
 
                 <!-- أزرار وقوائم التصفية -->
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <button onclick="resetFilters()" id="showAllBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition cursor-pointer">
+                    <button type="button" onclick="resetFilters()" id="showAllBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition cursor-pointer">
                         عرض الكل
                     </button>
 
@@ -234,7 +234,7 @@
     <!-- النوافذ المنبثقة (Modals)                   -->
     <!-- ========================================== -->
 
-    <!-- 1. نافذة تسجيل الدخول (بدون أي إظهار لكلمات السر) -->
+    <!-- 1. نافذة تسجيل الدخول -->
     <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 animate-slide-down">
             <div class="flex justify-between items-center pb-3.5 border-b border-slate-100">
@@ -244,7 +244,7 @@
                     </div>
                     <h3 class="text-base font-bold text-slate-900">تسجيل دخول المدرس</h3>
                 </div>
-                <button onclick="closeModal('loginModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                <button type="button" onclick="closeModal('loginModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -287,7 +287,7 @@
                     </div>
                     <h3 class="text-base font-bold text-slate-900">تعديل موعد الحصة</h3>
                 </div>
-                <button onclick="closeModal('editSessionModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                <button type="button" onclick="closeModal('editSessionModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -352,7 +352,7 @@
                     </div>
                     <h3 class="text-base font-bold text-slate-900">تغيير كلمة المرور</h3>
                 </div>
-                <button onclick="closeModal('changePasswordModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                <button type="button" onclick="closeModal('changePasswordModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -393,63 +393,59 @@
             <h3 class="text-base font-bold text-slate-900">تأكيد حذف الحصة</h3>
             <p id="confirmDeleteDesc" class="text-xs text-slate-500 mt-1.5 mb-5 leading-relaxed"></p>
             <div class="flex gap-2.5">
-                <button id="confirmDeleteYesBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
+                <button type="button" id="confirmDeleteYesBtn" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
                     نعم، احذف الحصة
                 </button>
-                <button onclick="closeModal('confirmDeleteModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
+                <button type="button" onclick="closeModal('confirmDeleteModal')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
                     تراجع
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- 5. نافذة إعدادات المزامنة السحابية (Firebase Config) للعمل أونلاين على Vercel / GitHub -->
-    <div id="firebaseConfigModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
-        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 animate-slide-down">
+    <!-- 5. نافذة تفاصيل المزامنة السحابية مع Firebase Firestore -->
+    <div id="syncInfoModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-slide-down">
             <div class="flex justify-between items-center pb-3.5 border-b border-slate-100">
                 <div class="flex items-center gap-2.5">
                     <div class="bg-blue-50 text-blue-600 p-2 rounded-xl">
-                        <i data-lucide="cloud" class="w-5 h-5"></i>
+                        <i data-lucide="cloud-check" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-base font-bold text-slate-900">إعدادات المزامنة السحابية الحية</h3>
-                        <p class="text-[11px] text-slate-500">لمشاركة الجدول لحظياً بين مينا وماري وسالي على الإنترنت</p>
+                        <h3 class="text-base font-bold text-slate-900">حالة المزامنة الفورية</h3>
+                        <p class="text-[11px] text-slate-500">مشروع Firebase: <span class="font-mono font-bold text-slate-700">teacher-ebdca</span></p>
                     </div>
                 </div>
-                <button onclick="closeModal('firebaseConfigModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
+                <button type="button" onclick="closeModal('syncInfoModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
             <div class="mt-4 space-y-3 text-xs text-slate-600 leading-relaxed">
-                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-1.5">
-                    <p class="font-bold text-slate-800">خطوات الربط السريع مع Supabase (مجاناً):</p>
-                    <ol class="list-decimal list-inside space-y-1 text-[11px]">
-                        <li>أنشئ مشروعاً على <a href="https://supabase.com" target="_blank" class="text-blue-600 font-bold underline">Supabase</a> ثم أنشئ جدولين في <strong>SQL Editor</strong>: <code>teachers</code> و <code>sessions</code>.</li>
-                        <li>فعّل <strong>Realtime</strong> على الجدولين من <strong>Database → Replication</strong>، واجعل سياسات RLS تسمح بالقراءة والكتابة للمشروع.</li>
-                        <li>من <strong>Project Settings → API</strong> انسخ <strong>Project URL</strong> و <strong>anon public key</strong> والصقهما بالأسفل (أو ضعهما في أعلى الكود):</li>
-                    </ol>
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-700">الحالة الحالية:</span>
+                        <span id="modalSyncDetailText" class="font-bold text-amber-600">جاري الاتصال...</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-700">المجموعات المراقبة:</span>
+                        <span class="font-mono text-[11px] text-slate-700">teachers, sessions</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-700">النسخ الاحتياطي المحلي:</span>
+                        <span class="text-emerald-700 font-semibold">مفعل تلقائياً (localStorage)</span>
+                    </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
-                    <input type="text" id="supabaseUrlInput" dir="ltr" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:border-blue-600 outline-none">
-                </div>
+                <p class="text-[11px] text-slate-500">
+                    أي إضافة أو تعديل أو حذف للحصص أو تغيير لكلمات المرور يُحفظ في قاعدة بيانات Firestore ويظهر فوراً لدى باقي المدرسين على جميع الأجهزة.
+                </p>
 
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Key</label>
-                    <input type="password" id="supabaseAnonKeyInput" dir="ltr" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:bg-white focus:border-blue-600 outline-none">
-                    <p id="firebaseConfigError" class="hidden text-xs text-red-600 font-semibold mt-1"></p>
-                </div>
-
-                <div class="pt-2 flex flex-wrap gap-2">
-                    <button type="button" onclick="saveFirebaseConfigFromModal()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition cursor-pointer">
-                        حفظ وتفعيل المزامنة الحية
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="retryCloudSync()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition cursor-pointer">
+                        إعادة فحص الاتصال الآن
                     </button>
-                    <button type="button" onclick="clearFirebaseConfig()" class="px-3.5 py-2.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 font-semibold text-xs transition cursor-pointer">
-                        إلغاء الربط
-                    </button>
-                    <button type="button" onclick="closeModal('firebaseConfigModal')" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition cursor-pointer">
+                    <button type="button" onclick="closeModal('syncInfoModal')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold text-xs transition cursor-pointer">
                         إغلاق
                     </button>
                 </div>
@@ -458,19 +454,28 @@
     </div>
 
     <script type="module">
-        import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+        // استيراد مكتبة Firebase v11.6.1 المعيارية عبر ESM CDN
+        import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
-        // 1. إعدادات Supabase (يمكن لصق القيم هنا مباشرة أو من نافذة الإعدادات)
+        // 1. إعدادات مشروع Firebase وحالة التطبيق
         // ==========================================
-        const SUPABASE_URL = "";
-        const SUPABASE_ANON_KEY = "";
+        const firebaseConfig = {
+            apiKey: 'AIzaSyBdz6fBud-VWFIUTUlt7h9m9VVieH1UKCk',
+            authDomain: 'teacher-ebdca.firebaseapp.com',
+            projectId: 'teacher-ebdca',
+            storageBucket: 'teacher-ebdca.firebasestorage.app',
+            messagingSenderId: '989879141782',
+            appId: '1:989879141782:web:47e4da267b1671417c52b7',
+            measurementId: 'G-YTJLGF6VZ1'
+        };
 
         const STORAGE_KEYS = {
             TEACHERS: 'alfaroul_teachers_v2',
             SESSIONS: 'alfaroul_sessions_v2',
-            AUTH_USER: 'alfaroul_active_user_v2',
-            SB_CONFIG: 'alfaroul_supabase_config_v1'
+            AUTH_USER: 'alfaroul_active_user_v2'
         };
 
         const DAYS_ORDER = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
@@ -526,21 +531,29 @@
         let currentUserId = null;
         let sessionToDeleteId = null;
 
-        let supabase = null;
+        let app = null;
+        let auth = null;
+        let db = null;
+        let anonymousUser = null;
         let cloudReady = false;
-        let realtimeChannel = null;
+        let listenersInitialized = false;
+        let unsubscribeSessions = null;
+        let unsubscribeTeachers = null;
+        let hasSeededCloudSessions = false;
+        let hasSeededCloudTeachers = false;
 
         // ==========================================
-        // 2. التهيئة وتحميل البيانات والمزامنة الفورية عبر Supabase
+        // 2. التهيئة وتحميل البيانات والمزامنة اللحظية
         // ==========================================
         document.addEventListener('DOMContentLoaded', async () => {
             initLocalCache();
             setupEventListeners();
             populateSelects();
             renderAll();
-            await initCloudSync();
+            await initFirebaseSync();
         });
 
+        // تحميل البيانات من localStorage كاحتياطي أولي وسريع
         function initLocalCache() {
             try {
                 const storedTeachers = localStorage.getItem(STORAGE_KEYS.TEACHERS);
@@ -550,10 +563,15 @@
                 teachers = storedTeachers ? JSON.parse(storedTeachers) : JSON.parse(JSON.stringify(INITIAL_TEACHERS));
                 sessions = storedSessions ? JSON.parse(storedSessions) : JSON.parse(JSON.stringify(INITIAL_SESSIONS));
 
-                // التأكد من وجود المدرسين الثلاثة والبيانات الافتراضية
                 if (!Array.isArray(teachers) || teachers.length === 0) {
                     teachers = JSON.parse(JSON.stringify(INITIAL_TEACHERS));
+                } else {
+                    teachers = INITIAL_TEACHERS.map(base => {
+                        const found = teachers.find(t => t.id === base.id);
+                        return found ? { ...base, ...found, theme: found.theme || base.theme } : base;
+                    });
                 }
+
                 if (!Array.isArray(sessions)) {
                     sessions = JSON.parse(JSON.stringify(INITIAL_SESSIONS));
                 }
@@ -571,208 +589,166 @@
             }
         }
 
-        function resolveSupabaseConfig() {
-            const constUrl = (SUPABASE_URL || '').trim();
-            const constKey = (SUPABASE_ANON_KEY || '').trim();
-            if (constUrl && constKey) {
-                return { url: constUrl, anonKey: constKey, source: 'constants' };
-            }
-
+        // تهيئة Firebase وتفعيل الدخول المجهول ومستمعات Firestore الحية
+        async function initFirebaseSync() {
+            updateSyncStatus('syncing', 'جاري تسجيل الدخول المجهول والاتصال بـ Firestore...');
             try {
-                const savedRaw = localStorage.getItem(STORAGE_KEYS.SB_CONFIG);
-                if (savedRaw) {
-                    const parsed = JSON.parse(savedRaw);
-                    if (parsed && parsed.url && parsed.anonKey) {
-                        return { url: parsed.url.trim(), anonKey: parsed.anonKey.trim(), source: 'localStorage' };
-                    }
-                }
-            } catch (e) {
-                console.warn('Invalid saved supabase config');
-            }
+                app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
 
-            return null;
-        }
-
-        function normalizeSessionRow(row) {
-            if (!row) return null;
-            return {
-                id: String(row.id),
-                teacherId: row.teacherId ?? row.teacher_id ?? '',
-                day: row.day ?? '',
-                startTime: row.startTime ?? row.start_time ?? '',
-                endTime: row.endTime ?? row.end_time ?? '',
-                subject: row.subject ?? '',
-                room: row.room ?? ''
-            };
-        }
-
-        function toSessionDbRow(sessionObj) {
-            return {
-                id: sessionObj.id,
-                teacher_id: sessionObj.teacherId,
-                day: sessionObj.day,
-                start_time: sessionObj.startTime,
-                end_time: sessionObj.endTime,
-                subject: sessionObj.subject,
-                room: sessionObj.room || ''
-            };
-        }
-
-        function normalizeTeacherRow(row) {
-            const base = INITIAL_TEACHERS.find(t => t.id === row.id) || INITIAL_TEACHERS[0];
-            return {
-                ...base,
-                id: row.id,
-                name: row.name || base.name,
-                password: row.password || base.password,
-                theme: row.theme || base.theme
-            };
-        }
-
-        async function initCloudSync() {
-            updateSyncStatus('syncing', 'جاري الاتصال بـ Supabase...');
-            cloudReady = false;
-
-            if (realtimeChannel && supabase) {
-                try {
-                    await supabase.removeChannel(realtimeChannel);
-                } catch (_) {}
-                realtimeChannel = null;
-            }
-
-            try {
-                const resolved = resolveSupabaseConfig();
-                if (!resolved) {
-                    updateSyncStatus('local', 'وضع محلي (أضف بيانات Supabase للمزامنة بين الأجهزة)');
-                    return;
-                }
-
-                supabase = createClient(resolved.url, resolved.anonKey, {
-                    realtime: { params: { eventsPerSecond: 10 } }
-                });
-
-                // 1. جلب البيانات الأولية من الجدولين
-                const [teachersRes, sessionsRes] = await Promise.all([
-                    supabase.from('teachers').select('*'),
-                    supabase.from('sessions').select('*')
-                ]);
-
-                if (teachersRes.error) throw teachersRes.error;
-                if (sessionsRes.error) throw sessionsRes.error;
-
-                if (!teachersRes.data || teachersRes.data.length === 0) {
-                    const { error: seedTeachersErr } = await supabase
-                        .from('teachers')
-                        .upsert(INITIAL_TEACHERS, { onConflict: 'id' });
-                    if (seedTeachersErr) throw seedTeachersErr;
-                    teachers = JSON.parse(JSON.stringify(INITIAL_TEACHERS));
-                } else {
-                    const remoteMap = new Map(teachersRes.data.map(r => [r.id, normalizeTeacherRow(r)]));
-                    teachers = INITIAL_TEACHERS.map(base => remoteMap.get(base.id) || base);
-                }
-
-                if (!sessionsRes.data || sessionsRes.data.length === 0) {
-                    const seedRows = (sessions.length > 0 ? sessions : INITIAL_SESSIONS).map(toSessionDbRow);
-                    const { error: seedSessionsErr } = await supabase
-                        .from('sessions')
-                        .upsert(seedRows, { onConflict: 'id' });
-                    if (seedSessionsErr) throw seedSessionsErr;
-                    sessions = seedRows.map(normalizeSessionRow);
-                } else {
-                    sessions = sessionsRes.data.map(normalizeSessionRow).filter(Boolean);
-                }
-
-                localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
-                localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
-
-                if (currentUserId && !teachers.some(t => t.id === currentUserId)) {
-                    currentUserId = null;
-                    sessionStorage.removeItem(STORAGE_KEYS.AUTH_USER);
-                }
-
-                populateSelects();
-                renderAll();
-
-                // 2. الاشتراك في التحديثات اللحظية (postgres_changes)
-                subscribeToSupabaseRealtime();
-            } catch (err) {
-                console.error('Supabase sync initialization error:', err);
-                cloudReady = false;
-                updateSyncStatus('local', 'وضع محلي (تعذر الاتصال بـ Supabase)');
-                showToast('error', 'تنبيه الاتصال بـ Supabase', 'تأكد من صحة الرابط والمفتاح ومن إنشاء جدولَي teachers و sessions وتفعيل Realtime.');
-            }
-        }
-
-        function subscribeToSupabaseRealtime() {
-            if (!supabase) return;
-
-            realtimeChannel = supabase
-                .channel('alfaroul-schedule-realtime')
-                .on(
-                    'postgres_changes',
-                    { event: '*', schema: 'public', table: 'sessions' },
-                    (payload) => {
-                        try {
-                            const eventType = payload.eventType;
-                            if (eventType === 'INSERT' || eventType === 'UPDATE') {
-                                const normalized = normalizeSessionRow(payload.new);
-                                if (!normalized) return;
-                                const idx = sessions.findIndex(s => s.id === normalized.id);
-                                if (idx !== -1) {
-                                    sessions[idx] = normalized;
-                                } else {
-                                    sessions.push(normalized);
-                                }
-                            } else if (eventType === 'DELETE') {
-                                const deletedId = String(payload.old?.id || '');
-                                if (deletedId) {
-                                    sessions = sessions.filter(s => s.id !== deletedId);
-                                }
-                            }
-                            localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
-                            renderTeacherCards();
-                            renderSchedule();
-                        } catch (err) {
-                            console.error('Realtime sessions handler error:', err);
-                        }
-                    }
-                )
-                .on(
-                    'postgres_changes',
-                    { event: '*', schema: 'public', table: 'teachers' },
-                    (payload) => {
-                        try {
-                            if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
-                                const updatedTeacher = normalizeTeacherRow(payload.new);
-                                teachers = teachers.map(t => t.id === updatedTeacher.id ? updatedTeacher : t);
-                                localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
-                                populateSelects();
-                                renderAll();
-                            }
-                        } catch (err) {
-                            console.error('Realtime teachers handler error:', err);
-                        }
-                    }
-                )
-                .subscribe((status) => {
-                    if (status === 'SUBSCRIBED') {
+                onAuthStateChanged(auth, (user) => {
+                    anonymousUser = user || null;
+                    if (anonymousUser && !listenersInitialized) {
+                        listenersInitialized = true;
                         cloudReady = true;
-                        updateSyncStatus('live', 'متصل سحابياً عبر Supabase (مزامنة حية)');
-                    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-                        cloudReady = false;
-                        updateSyncStatus('local', 'وضع محلي (تحقق من تفعيل Realtime في Supabase)');
+                        updateSyncStatus('live', 'متصل لحظياً بـ Firestore (مزامنة فورية)');
+                        attachRealtimeListeners();
                     }
                 });
+
+                if (!auth.currentUser) {
+                    const cred = await signInAnonymously(auth);
+                    anonymousUser = cred.user;
+                } else {
+                    anonymousUser = auth.currentUser;
+                }
+
+                if (anonymousUser && !listenersInitialized) {
+                    listenersInitialized = true;
+                    cloudReady = true;
+                    updateSyncStatus('live', 'متصل لحظياً بـ Firestore (مزامنة فورية)');
+                    attachRealtimeListeners();
+                }
+            } catch (err) {
+                console.error('Firebase sync error:', err);
+                cloudReady = false;
+                updateSyncStatus('local', 'وضع التخزين المحلي (تعذر الاتصال بـ Firestore)');
+                showToast('error', 'تنبيه المزامنة السحابية', 'يعمل التطبيق محلياً الآن؛ تأكد من تفعيل Anonymous Auth وقواعد Firestore في مشروع teacher-ebdca.');
+            }
+        }
+
+        async function retryCloudSync() {
+            listenersInitialized = false;
+            if (typeof unsubscribeSessions === 'function') {
+                unsubscribeSessions();
+                unsubscribeSessions = null;
+            }
+            if (typeof unsubscribeTeachers === 'function') {
+                unsubscribeTeachers();
+                unsubscribeTeachers = null;
+            }
+            await initFirebaseSync();
+            if (cloudReady) {
+                showToast('success', 'تم تحديث الاتصال', 'المزامنة اللحظية مع Firestore نشطة الآن.');
+            }
+        }
+
+        // تشغيل مستمعات التحديث الفوري (onSnapshot) على مجموعتي teachers و sessions
+        function attachRealtimeListeners() {
+            if (!db || !anonymousUser) return;
+
+            const teachersCol = collection(db, 'teachers');
+            const sessionsCol = collection(db, 'sessions');
+
+            unsubscribeTeachers = onSnapshot(
+                teachersCol,
+                async (snapshot) => {
+                    try {
+                        if (snapshot.empty && !hasSeededCloudTeachers) {
+                            hasSeededCloudTeachers = true;
+                            const seedTeachers = teachers.length > 0 ? teachers : INITIAL_TEACHERS;
+                            for (const t of seedTeachers) {
+                                await setDoc(doc(db, 'teachers', t.id), t);
+                            }
+                            return;
+                        }
+
+                        hasSeededCloudTeachers = true;
+                        const remoteMap = new Map();
+                        snapshot.forEach((docSnap) => {
+                            remoteMap.set(docSnap.id, { id: docSnap.id, ...docSnap.data() });
+                        });
+
+                        teachers = INITIAL_TEACHERS.map((baseTeacher) => {
+                            const remote = remoteMap.get(baseTeacher.id);
+                            return remote
+                                ? {
+                                      ...baseTeacher,
+                                      ...remote,
+                                      theme: remote.theme || baseTeacher.theme
+                                  }
+                                : baseTeacher;
+                        });
+
+                        localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
+
+                        if (currentUserId && !teachers.some((t) => t.id === currentUserId)) {
+                            currentUserId = null;
+                            sessionStorage.removeItem(STORAGE_KEYS.AUTH_USER);
+                        }
+
+                        populateSelects();
+                        renderAll();
+                        updateSyncStatus('live', 'متصل لحظياً بـ Firestore (مزامنة فورية)');
+                    } catch (err) {
+                        console.error('Error handling teachers snapshot:', err);
+                    }
+                },
+                (err) => {
+                    console.error('Teachers onSnapshot error:', err);
+                    updateSyncStatus('local', 'خطأ في مراقبة بيانات المدرسين');
+                }
+            );
+
+            unsubscribeSessions = onSnapshot(
+                sessionsCol,
+                async (snapshot) => {
+                    try {
+                        if (snapshot.empty && !hasSeededCloudSessions) {
+                            hasSeededCloudSessions = true;
+                            const seedSessions = sessions.length > 0 ? sessions : INITIAL_SESSIONS;
+                            for (const s of seedSessions) {
+                                await setDoc(doc(db, 'sessions', s.id), s);
+                            }
+                            return;
+                        }
+
+                        hasSeededCloudSessions = true;
+                        const remoteSessions = [];
+                        snapshot.forEach((docSnap) => {
+                            remoteSessions.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+
+                        sessions = remoteSessions;
+                        localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
+                        renderTeacherCards();
+                        renderSchedule();
+                        updateSyncStatus('live', 'متصل لحظياً بـ Firestore (مزامنة فورية)');
+                    } catch (err) {
+                        console.error('Error handling sessions snapshot:', err);
+                    }
+                },
+                (err) => {
+                    console.error('Sessions onSnapshot error:', err);
+                    updateSyncStatus('local', 'خطأ في مزامنة الحصص لحظياً');
+                }
+            );
         }
 
         function updateSyncStatus(mode, text) {
             const indicator = document.getElementById('syncStatusIndicator');
             const headerDot = document.getElementById('headerSyncDot');
             const headerText = document.getElementById('headerSyncText');
+            const modalText = document.getElementById('modalSyncDetailText');
 
             if (mode === 'live') {
-                if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-xs shadow-emerald-400';
-                if (headerText) headerText.textContent = 'متصل سحابياً';
+                if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                if (headerText) headerText.textContent = 'متصل لحظياً';
+                if (modalText) {
+                    modalText.className = 'font-bold text-emerald-600';
+                    modalText.textContent = 'متصل ومفعل (Firestore Live)';
+                }
                 if (indicator) {
                     indicator.innerHTML = `
                         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -781,7 +757,11 @@
                 }
             } else if (mode === 'syncing') {
                 if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-                if (headerText) headerText.textContent = 'جاري الربط...';
+                if (headerText) headerText.textContent = 'جاري الاتصال...';
+                if (modalText) {
+                    modalText.className = 'font-bold text-amber-600';
+                    modalText.textContent = 'جاري الاتصال...';
+                }
                 if (indicator) {
                     indicator.innerHTML = `
                         <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
@@ -791,105 +771,61 @@
             } else {
                 if (headerDot) headerDot.className = 'w-2 h-2 rounded-full bg-amber-400';
                 if (headerText) headerText.textContent = 'وضع محلي';
+                if (modalText) {
+                    modalText.className = 'font-bold text-amber-600';
+                    modalText.textContent = 'وضع احتياطي محلي (LocalStorage)';
+                }
                 if (indicator) {
                     indicator.innerHTML = `
-                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                        <span class="text-slate-600 font-medium">${text}</span>
+                        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span>${text}</span>
                     `;
                 }
             }
         }
 
-        function openFirebaseConfigModal() {
-            const urlInput = document.getElementById('supabaseUrlInput');
-            const keyInput = document.getElementById('supabaseAnonKeyInput');
-            const errEl = document.getElementById('firebaseConfigError');
-            errEl.classList.add('hidden');
-
-            const resolved = resolveSupabaseConfig();
-            urlInput.value = resolved ? resolved.url : '';
-            keyInput.value = resolved ? resolved.anonKey : '';
-            openModal('firebaseConfigModal');
-        }
-
-        async function saveFirebaseConfigFromModal() {
-            const urlInput = document.getElementById('supabaseUrlInput');
-            const keyInput = document.getElementById('supabaseAnonKeyInput');
-            const errEl = document.getElementById('firebaseConfigError');
-            errEl.classList.add('hidden');
-
-            const url = (urlInput.value || '').trim();
-            const anonKey = (keyInput.value || '').trim();
-
-            if (!url.startsWith('http') || !anonKey) {
-                errEl.textContent = 'يرجى إدخال رابط المشروع الصحيح (Supabase URL) ومفتاح (Anon Key).';
-                errEl.classList.remove('hidden');
-                return;
-            }
-
-            localStorage.setItem(STORAGE_KEYS.SB_CONFIG, JSON.stringify({ url, anonKey }));
-            closeModal('firebaseConfigModal');
-            showToast('info', 'جاري تفعيل المزامنة', 'تم حفظ إعدادات Supabase وجاري الاتصال...');
-            await initCloudSync();
-        }
-
-        async function clearFirebaseConfig() {
-            localStorage.removeItem(STORAGE_KEYS.SB_CONFIG);
-            document.getElementById('supabaseUrlInput').value = '';
-            document.getElementById('supabaseAnonKeyInput').value = '';
-            closeModal('firebaseConfigModal');
-            await initCloudSync();
-            showToast('info', 'تم إلغاء الربط السحابي', 'يعمل التطبيق الآن في الوضع المحلي على هذا الجهاز فقط.');
-        }
-
         async function saveSessionToCloud(sessionObj) {
             localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
-            if (supabase) {
+            if (cloudReady && anonymousUser && db) {
                 try {
-                    const { error } = await supabase
-                        .from('sessions')
-                        .upsert(toSessionDbRow(sessionObj), { onConflict: 'id' });
-                    if (error) throw error;
+                    await setDoc(doc(db, 'sessions', sessionObj.id), sessionObj);
                 } catch (err) {
-                    console.error('Failed to upsert session to Supabase:', err);
-                    showToast('error', 'تنبيه مزامنة', 'تم الحفظ محلياً لكن تعذر الإرسال لـ Supabase.');
+                    console.error('Error writing session to Firestore:', err);
+                    showToast('error', 'تنبيه مزامنة', 'تم الحفظ محلياً لكن تعذر الإرسال لـ Firestore.');
                 }
             }
         }
 
         async function deleteSessionFromCloud(sessionId) {
             localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
-            if (supabase) {
+            if (cloudReady && anonymousUser && db) {
                 try {
-                    const { error } = await supabase
-                        .from('sessions')
-                        .delete()
-                        .eq('id', sessionId);
-                    if (error) throw error;
+                    await deleteDoc(doc(db, 'sessions', sessionId));
                 } catch (err) {
-                    console.error('Failed to delete session from Supabase:', err);
-                    showToast('error', 'تنبيه مزامنة', 'تم الحذف محلياً لكن تعذر التحديث في Supabase.');
+                    console.error('Error deleting session from Firestore:', err);
+                    showToast('error', 'تنبيه مزامنة', 'تم الحذف محلياً لكن تعذر حذفه من Firestore.');
                 }
             }
         }
 
         async function saveTeacherToCloud(teacherObj) {
             localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
-            if (supabase) {
+            if (cloudReady && anonymousUser && db) {
                 try {
-                    const { error } = await supabase
-                        .from('teachers')
-                        .upsert(teacherObj, { onConflict: 'id' });
-                    if (error) throw error;
+                    await setDoc(doc(db, 'teachers', teacherObj.id), teacherObj);
                 } catch (err) {
-                    console.error('Failed to upsert teacher to Supabase:', err);
-                    showToast('error', 'تنبيه مزامنة', 'تم حفظ كلمة السر محلياً لكن تعذر تحديثها في Supabase.');
+                    console.error('Error updating teacher in Firestore:', err);
+                    showToast('error', 'تنبيه مزامنة', 'تم التحديث محلياً لكن تعذر رفعه لـ Firestore.');
                 }
             }
         }
 
         function persistSessions() {
             localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(sessions));
+        }
+
+        function persistTeachers() {
+            localStorage.setItem(STORAGE_KEYS.TEACHERS, JSON.stringify(teachers));
         }
 
         function getCurrentTeacher() {
@@ -971,7 +907,7 @@
             openModal('changePasswordModal');
         }
 
-        function handleChangePasswordSubmit(e) {
+        async function handleChangePasswordSubmit(e) {
             e.preventDefault();
             const teacher = getCurrentTeacher();
             if (!teacher) return;
@@ -993,9 +929,10 @@
             }
 
             teacher.password = newPass;
-            saveTeacherToCloud(teacher);
+            persistTeachers();
+            await saveTeacherToCloud(teacher);
             closeModal('changePasswordModal');
-            showToast('success', 'تم تحديث كلمة السر', 'تم حفظ كلمة السر الجديدة بنجاح.');
+            showToast('success', 'تم تحديث كلمة السر', 'تم حفظ كلمة السر الجديدة ومزامنتها بنجاح.');
         }
 
         // ==========================================
@@ -1004,7 +941,8 @@
         function findConflict(candidateSession, excludeId = null) {
             const newStart = timeToMinutes(candidateSession.startTime);
             const newEnd = timeToMinutes(candidateSession.endTime);
-            const strictCenter = document.getElementById('strictConflictMode').checked;
+            const strictEl = document.getElementById('strictConflictMode');
+            const strictCenter = strictEl ? strictEl.checked : true;
 
             for (const existing of sessions) {
                 if (excludeId && existing.id === excludeId) continue;
@@ -1039,7 +977,7 @@
         // ==========================================
         // 6. إضافة وتعديل وحذف الحصص (CRUD)
         // ==========================================
-        function handleAddSessionSubmit(e) {
+        async function handleAddSessionSubmit(e) {
             e.preventDefault();
             try {
                 const teacher = getCurrentTeacher();
@@ -1054,14 +992,14 @@
                 const endInput = document.getElementById('addEndTime');
                 const roomInput = document.getElementById('addRoom');
 
-                const subject = subjectInput.value.trim();
-                const day = dayInput.value;
-                const startTime = startInput.value;
-                const endTime = endInput.value;
+                const subject = subjectInput ? subjectInput.value.trim() : '';
+                const day = dayInput ? dayInput.value : '';
+                const startTime = startInput ? startInput.value : '';
+                const endTime = endInput ? endInput.value : '';
                 const room = roomInput ? roomInput.value.trim() : '';
 
                 if (!subject || !day || !startTime || !endTime) {
-                    showToast('error', 'بيانات ناقصة', 'يرجى ملء المادة واليوم ووقت البداية والنهاية.');
+                    showToast('error', 'بيانات ناقصة', 'يرجى ملء جميع الحقول الأساسية.');
                     return;
                 }
 
@@ -1089,15 +1027,15 @@
                 sessions.push(newSession);
                 persistSessions();
 
-                subjectInput.value = '';
-                startInput.value = '';
-                endInput.value = '';
+                if (subjectInput) subjectInput.value = '';
+                if (startInput) startInput.value = '';
+                if (endInput) endInput.value = '';
                 if (roomInput) roomInput.value = '';
 
                 renderAll();
                 showToast('success', 'تمت إضافة الحصة بنجاح', `${subject} — يوم ${day} (${formatTime12(startTime)})`);
 
-                saveSessionToCloud(newSession);
+                await saveSessionToCloud(newSession);
             } catch (err) {
                 console.error('Add session error:', err);
                 showToast('error', 'حدث خطأ غير متوقع', 'تعذرت إضافة الحصة، يرجى المحاولة مرة أخرى.');
@@ -1114,12 +1052,13 @@
             document.getElementById('editDay').value = session.day;
             document.getElementById('editStartTime').value = session.startTime;
             document.getElementById('editEndTime').value = session.endTime;
-            document.getElementById('editRoom').value = session.room || '';
+            const editRoomEl = document.getElementById('editRoom');
+            if (editRoomEl) editRoomEl.value = session.room || '';
 
             openModal('editSessionModal');
         }
 
-        function handleEditSessionSubmit(e) {
+        async function handleEditSessionSubmit(e) {
             e.preventDefault();
             const teacher = getCurrentTeacher();
             if (!teacher) return;
@@ -1129,7 +1068,8 @@
             const day = document.getElementById('editDay').value;
             const startTime = document.getElementById('editStartTime').value;
             const endTime = document.getElementById('editEndTime').value;
-            const room = document.getElementById('editRoom').value.trim();
+            const editRoomEl = document.getElementById('editRoom');
+            const room = editRoomEl ? editRoomEl.value.trim() : '';
 
             if (timeToMinutes(startTime) >= timeToMinutes(endTime)) {
                 showToast('error', 'خطأ في التوقيت', 'يجب أن يكون وقت نهاية الحصة بعد وقت البداية.');
@@ -1159,7 +1099,7 @@
                 closeModal('editSessionModal');
                 renderAll();
                 showToast('success', 'تم تعديل الموعد', 'تم حفظ التغييرات الجديدة في الجدول بنجاح.');
-                saveSessionToCloud(updatedData);
+                await saveSessionToCloud(updatedData);
             }
         }
 
@@ -1173,7 +1113,7 @@
             openModal('confirmDeleteModal');
         }
 
-        function executeDeleteSession() {
+        async function executeDeleteSession() {
             if (!sessionToDeleteId) return;
             const targetId = sessionToDeleteId;
             sessions = sessions.filter(s => s.id !== targetId);
@@ -1182,7 +1122,7 @@
             closeModal('confirmDeleteModal');
             renderAll();
             showToast('info', 'تم حذف الحصة', 'أصبح الموعد متاحاً الآن في الجدول.');
-            deleteSessionFromCloud(targetId);
+            await deleteSessionFromCloud(targetId);
         }
 
         // ==========================================
@@ -1247,10 +1187,10 @@
                     <div class="flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-xl">
                         <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${teacher.theme.dot}"></span>
                         <span class="text-xs sm:text-sm font-bold text-white pl-1">${teacher.name}</span>
-                        <button onclick="openChangePasswordModal()" class="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition cursor-pointer" title="تغيير كلمة السر">
+                        <button type="button" onclick="openChangePasswordModal()" class="p-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition cursor-pointer" title="تغيير كلمة السر">
                             <i data-lucide="key-round" class="w-4 h-4"></i>
                         </button>
-                        <button onclick="handleLogout()" class="bg-red-500/15 hover:bg-red-500/25 text-red-400 px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer">
+                        <button type="button" onclick="handleLogout()" class="bg-red-500/15 hover:bg-red-500/25 text-red-400 px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 transition cursor-pointer">
                             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
                             <span>خروج</span>
                         </button>
@@ -1259,7 +1199,7 @@
             } else {
                 addPanel.classList.add('hidden');
                 authSection.innerHTML = `
-                    <button onclick="openLoginModal()" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer">
+                    <button type="button" onclick="openLoginModal()" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer">
                         <i data-lucide="log-in" class="w-4 h-4"></i>
                         <span>دخول المدرسين</span>
                     </button>
@@ -1379,11 +1319,11 @@
 
                             <div class="flex items-center justify-end gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
                                 ${isOwner ? `
-                                    <button onclick="openEditSessionModal('${session.id}')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                                    <button type="button" onclick="openEditSessionModal('${session.id}')" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
                                         <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                                         <span>تعديل</span>
                                     </button>
-                                    <button onclick="promptDeleteSession('${session.id}')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                                    <button type="button" onclick="promptDeleteSession('${session.id}')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
                                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                         <span>حذف</span>
                                     </button>
@@ -1419,6 +1359,10 @@
             document.getElementById(id).classList.add('hidden');
         }
 
+        function openSyncInfoModal() {
+            openModal('syncInfoModal');
+        }
+
         function showToast(type, title, message) {
             const container = document.getElementById('toastContainer');
             const toast = document.createElement('div');
@@ -1442,7 +1386,7 @@
                     <h4 class="text-xs sm:text-sm font-bold text-slate-900">${title}</h4>
                     <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${message}</p>
                 </div>
-                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+                <button type="button" onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             `;
@@ -1468,9 +1412,8 @@
         window.handleFilterChange = handleFilterChange;
         window.resetFilters = resetFilters;
         window.closeModal = closeModal;
-        window.openFirebaseConfigModal = openFirebaseConfigModal;
-        window.saveFirebaseConfigFromModal = saveFirebaseConfigFromModal;
-        window.clearFirebaseConfig = clearFirebaseConfig;
+        window.openSyncInfoModal = openSyncInfoModal;
+        window.retryCloudSync = retryCloudSync;
     </script>
 </body>
 </html>
